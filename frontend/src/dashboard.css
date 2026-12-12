@@ -1,4 +1,7 @@
 .dashboard {
+  display: flex;
+  flex-direction: column;
+  margin-inline: auto;
   padding: var(--panel-gap);
   gap: clamp(15px, 2.6vh, 28px);
   max-width: 1440px;
@@ -10,8 +13,13 @@
   border: 1px solid var(--line);
 }
 .dashboard h2 { font-size: 14px; font-weight: 630; }
-.kpis, .device-grid { gap: clamp(8px, 1.8cqw, 20px); }
-.kpi { padding: 14px clamp(10px, 2.15cqw, 26px); display: flex; flex-direction: column; justify-content: space-between; }
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.device-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 1.8cqw, 20px); }
+.kpi { padding: 8px clamp(10px, 2cqw, 16px); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .kpi h3 { color: #acb6c5; gap: 8px; line-height: 1.5; font-size: clamp(11px, 1.8cqw, 13.5px); font-weight: 480; }
 .kpi strong {
   display: block;
@@ -19,7 +27,6 @@
   line-height: 1.25;
   font-weight: 700;
   letter-spacing: -.65px;
-  margin-top: 9px;
   white-space: nowrap;
 }
 .kpi:last-child strong { font-size: clamp(17px, 3.4cqw, 32px); }
@@ -116,7 +123,6 @@ svg.machine { color: #9aa5b6; background: none; height: 55px; }
 @container panel (min-width: 790px) {
   .dashboard { display: grid; grid-template-columns: 1.4fr 1fr; gap: 22px; }
   .kpis, .equipment { grid-column: 1 / -1; }
-  .kpi { padding-block: 20px; }
   .kpi h3 svg { height: 20px; width: 20px; }
   .device .machine { width: 37%; max-width: 132px; }
   .device .measures { gap: 12px; }
@@ -129,9 +135,8 @@ svg.machine { color: #9aa5b6; background: none; height: 55px; }
 }
 @container panel (max-width: 550px) {
   .dashboard { padding: 13px; gap: 15px; }
-  .kpi { padding: 11px 9px; }
-  .kpi h3 { font-size: 10.3px; flex-direction: column; align-items: start; gap: 5px; }
-  .kpi strong { font-size: 19px; margin-top: 6px; }
+  .kpi h3 { gap: 6px; }
+  .kpi strong { font-size: 19px; }
   .kpi:last-child strong { font-size: 15px; }
   .device { padding: 9px; }
   .device h3 { font-size: 11px; }
@@ -143,9 +148,8 @@ svg.machine { color: #9aa5b6; background: none; height: 55px; }
   .range { font-size: 10.5px; }
   .legend button { font-size: 10.5px; }
 }
-@container panel (max-width: 460px) {
-  .kpis { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  .kpi h3 { flex-direction: row; align-items: center; gap: 7px; font-size: 11px; }
+@container panel (max-width: 424px) {
+  .kpi { flex-direction: column; align-items: start; gap: 3px; }
   .kpi strong, .kpi:last-child strong { font-size: 21px; }
   .device-details { flex-direction: column; gap: 10px; }
   .device .machine { width: 72%; margin: 0; }
@@ -169,4 +173,10 @@ svg.machine { color: #9aa5b6; background: none; height: 55px; }
   .measures { flex-direction: row; flex-wrap: wrap; }
   .device h3 { font-size: 13px; min-height: 0; }
   .status { font-size: 10px; }
+}
+@media (max-height: 850px) {
+  .dashboard { padding-block: 12px; gap: 12px; }
+  @container panel (min-width: 790px) {
+    .dashboard .graph { height: clamp(130px, 17vh, 150px); }
+  }
 }

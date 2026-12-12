@@ -88,7 +88,7 @@ function Sidebar({ collapsed, toggle, critical, connection, close, view, navigat
         </div>}
         <section className="demo">
           <h2 className="rail-label"><CirclePlay size={16}/>დემო მართვა</h2>
-          <div className="demo-buttons flex">
+          <div className="demo-buttons grid grid-cols-3 gap-1.5">
             {simulations.map(({ id, title, icon: Icon, color }) => <button key={id} className={color}
               title={title} aria-label={title} disabled={!!simulating} onClick={() => simulate(id)}>
               {simulating === id ? <LoaderCircle size={16} className="animate-spin"/> : <Icon size={16}/>}

@@ -16,7 +16,7 @@ function KPIs({ kpis }) {
     [Bell, 'დღევანდელი განგაშები', kpis.alerts_today, 'orange'],
     [Wallet, 'სავარაუდო დანაკარგი', gel(kpis.estimated_loss_gel), 'violet'],
   ]
-  return <div className="kpis grid grid-cols-4">
+  return <div className="kpis grid grid-cols-2 gap-3">
     {cards.map(([Icon, title, value, color]) => <section key={title} className="surface kpi">
       <h3 className="flex items-center"><Icon size={17} className={color} />{title}</h3>
       <strong>{value}</strong>

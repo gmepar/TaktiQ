@@ -13,11 +13,11 @@ const modes = [
 ]
 
 function Welcome({ launch }) {
-  return <div className="welcome m-auto w-full">
+  return <div className="welcome m-auto w-full shrink-0 text-center">
     <Orb/>
     <h1>გამარჯობა, მე ვარ <span>TaktiQ AI</span></h1>
     <p>— რა შევქმნათ ან გავაანალიზოთ დღეს?</p>
-    <div className="starters grid grid-cols-2">
+    <div className="starters mx-auto grid max-w-xl grid-cols-2 gap-3">
       {scenarios.map(({ icon: Icon, card, color }, index) => <button
         className="starter group" key={card} onClick={() => launch(index)}>
         <span className="mb-2 flex items-center justify-between">
@@ -92,7 +92,7 @@ export default function Chat({ messages, loading, send, launch, displayBlueprint
     input.current.focus()
   }
 
-  return <section className="chat min-h-0 min-w-0 flex-col">
+  return <section className="chat flex flex-col h-full justify-between min-h-0 min-w-0">
     <header className="pane-header">
       <h2 className="flex items-center gap-2.5"><Sparkles size={18}/>AI სამუშაო სივრცე</h2>
       <button className="new-chat icon-button ml-auto" onClick={newChat} disabled={loading}
@@ -110,8 +110,8 @@ export default function Chat({ messages, loading, send, launch, displayBlueprint
           </div>}
         </div>}
     </div>
-    <form onSubmit={submit} className="composer mx-auto w-full">
-      <div className="modes inline-flex" role="group" aria-label="პასუხის რეჟიმი">
+    <form onSubmit={submit} className="composer mt-auto w-full shrink-0">
+      <div className="modes flex w-full" role="group" aria-label="პასუხის რეჟიმი">
         {modes.map(([id, label, Icon]) => <button type="button" key={id}
           aria-pressed={mode === id} onClick={() => setMode(id)}>
           <Icon size={14}/>{label}
