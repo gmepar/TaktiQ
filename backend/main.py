@@ -1,0 +1,77 @@
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from .analytics import chat
+from .builder import generate
+from .database import get_dashboard, init_db, record_telemetry, simulate_anomaly
+from .schemas import (
+    AnalyticsRequest,
+    AnalyticsResponse,
+    BuilderRequest,
+    BuilderResponse,
+    DashboardResponse,
+    SimulationRequest,
+    SimulationResponse,
+    TelemetryRequest,
+    TelemetryResponse,
+)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    load_dotenv(Path(__file__).with_name(".env"))
+    init_db()
+    yield
+
+
+app = FastAPI(title="TaktiQ", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_: Request, error: RequestValidationError) -> JSONResponse:
+    # A rejected sensor value can still be nonfinite and unsafe to echo as JSON.
+    details = [
+        {"type": issue["type"], "loc": issue["loc"], "msg": issue["msg"]}
+        for issue in error.errors()
+    ]
+    return JSONResponse(status_code=422, content={"detail": details})
+
+
+@app.post("/api/telemetry", response_model=TelemetryResponse)
+def telemetry(payload: TelemetryRequest):
+    return record_telemetry(
+        payload.device_id, payload.vibration, payload.sound_db, payload.temperature
+    )
+
+
+@app.get("/api/dashboard", response_model=DashboardResponse)
+def dashboard():
+    return get_dashboard()
+
+
+@app.post("/api/builder/generate", response_model=BuilderResponse)
+def hardware_builder(payload: BuilderRequest):
+    return generate(payload.prompt_ka)
+
+
+@app.post("/api/analytics/chat", response_model=AnalyticsResponse)
+def analytics_chat(payload: AnalyticsRequest):
+    return chat(payload.question_ka)
+
+
+@app.post("/api/simulate/anomaly", response_model=SimulationResponse)
+def simulate(payload: SimulationRequest):
+    simulate_anomaly(payload.device_id, payload.type)
+    return SimulationResponse(status="simulated", alert=True)
