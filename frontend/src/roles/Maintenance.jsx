@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Calculator, CalendarClock, CalendarDays, Check, CheckCircle2, ClipboardList,
   Clock, Lock, RefreshCw, ShieldAlert, ShieldCheck, Sparkles, Timer, Unlock,
@@ -23,6 +23,9 @@ const DEVICES = [
   { id: 'cyclone-01', label: 'ციკლონი #1' },
   { id: 'reducer-02', label: 'რედუქტორი #2' },
   { id: 'packaging-03', label: 'შესაფუთი ხაზი #3' },
+  { id: 'extruder-04', label: 'კაბელის ექსტრუდერი #4' },
+  { id: 'compressor-05', label: 'ჰაერის კომპრესორი #5' },
+  { id: 'kiln-fan-06', label: 'ღუმელის ვენტილატორი #6' },
 ]
 
 const ISSUES = [
@@ -118,32 +121,45 @@ export default function Maintenance({ onNotify }) {
   const [offlineSim, setOfflineSim] = useState(false)
   const [selectedId, setSelectedId] = useState('smart_throttle')
   const [approvedPlan, setApprovedPlan] = useState(null)
+  const [updatedAt, setUpdatedAt] = useState('')
+  const reqIdRef = useRef(0)
 
-  const runSimulation = useCallback(async (dev, issue, hours) => {
+  const runSimulation = useCallback(async (dev, issue, hours, announce = false) => {
+    const reqId = ++reqIdRef.current
     setBusy(true)
+    setApprovedPlan(null)
+    // Apply instant deterministic preview first so cards & Gantt update immediately even offline.
+    const instant = demoSimulateDecisions({ device_id: dev, issue_type: issue, shift_hours_left: hours })
+    setSimulation(instant)
     const { result, offline } = await simulateDecisions({
       device_id: dev,
       issue_type: issue,
       shift_hours_left: hours,
     })
+    if (reqId !== reqIdRef.current) return
     setSimulation(result)
     setOfflineSim(offline)
-    setApprovedPlan(null)
     setSelectedId(previous =>
       result.scenarios.some(item => item.id === previous) ? previous : 'smart_throttle',
     )
+    const stamp = new Date().toLocaleTimeString('ka-GE', { hour12: false })
+    setUpdatedAt(stamp)
     setBusy(false)
-  }, [])
+    if (announce && typeof onNotify === 'function') {
+      const short = result.device_name_ka.split(' (')[0]
+      onNotify(`სცენარები გადაითვალა: ${short} (${gel(result.hourly_loss_gel)}/სთ)`)
+    }
+  }, [onNotify])
 
   useEffect(() => {
-    runSimulation('cyclone-01', 'jam', 4)
+    runSimulation('cyclone-01', 'jam', 4, false)
   }, [runSimulation])
 
   const selectedScenario = simulation.scenarios.find(item => item.id === selectedId) ?? simulation.scenarios[0]
   const isLocked = Boolean(approvedPlan)
 
   function handleRecalculate() {
-    runSimulation(deviceId, issueType, shiftHours)
+    runSimulation(deviceId, issueType, shiftHours, true)
   }
 
   function handleSelectScenario(id) {
@@ -171,7 +187,7 @@ export default function Maintenance({ onNotify }) {
       className="full decision-panel"
       title="გადაწყვეტილების სიმულატორი (What-If)"
       icon={Calculator}
-      aside={`ტარიფი: ${gel(simulation.hourly_loss_gel)}/სთ${offlineSim ? ' · დემო გათვლა' : ' · SQLite ტარიფით'}`}
+      aside={`ტარიფი: ${gel(simulation.hourly_loss_gel)}/სთ${offlineSim ? ' · დემო გათვლა' : ' · SQLite ტარიფით'}${updatedAt ? ` · განახლდა ${updatedAt}` : ''}`}
     >
       <div className="decision-controls">
         <label className="decision-field">
@@ -220,7 +236,7 @@ export default function Maintenance({ onNotify }) {
           type="button"
           className="secondary decision-recalc"
           onClick={handleRecalculate}
-          disabled={busy || isLocked}
+          disabled={busy}
         >
           <RefreshCw size={15} className={busy ? 'animate-spin' : ''}/>
           სცენარების გადათვლა

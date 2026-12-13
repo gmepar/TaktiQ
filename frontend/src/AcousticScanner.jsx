@@ -41,11 +41,24 @@ const COLORS = {
   },
 }
 
+const DEFAULT_TARGETS = [
+  { id: 'cyclone-01', label: 'ციკლონი #1' },
+  { id: 'reducer-02', label: 'რედუქტორი #2' },
+  { id: 'packaging-03', label: 'შესაფუთი ხაზი #3' },
+  { id: 'extruder-04', label: 'კაბელის ექსტრუდერი #4' },
+  { id: 'compressor-05', label: 'ჰაერის კომპრესორი #5' },
+  { id: 'kiln-fan-06', label: 'ღუმელის ვენტილატორი #6' },
+]
+
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value))
 }
 
-export default function AcousticScanner({ theme = 'dark', reportTelemetry, onNotify }) {
+export default function AcousticScanner({ theme = 'dark', devices, reportTelemetry, onNotify }) {
+  const targets = devices?.length
+    ? devices.map(device => ({ id: device.id, label: device.name_ka.split(' (')[0] }))
+    : DEFAULT_TARGETS
+  const [targetId, setTargetId] = useState('cyclone-01')
   const [listening, setListening] = useState(false)
   const [simulatingSpike, setSimulatingSpike] = useState(false)
   const [sensitivity, setSensitivity] = useState(1.15)
@@ -66,15 +79,20 @@ export default function AcousticScanner({ theme = 'dark', reportTelemetry, onNot
   const freqDataRef = useRef(null)
   const sensitivityRef = useRef(sensitivity)
   const themeRef = useRef(theme)
+  const targetIdRef = useRef(targetId)
+  const targetsRef = useRef(targets)
   const simUntilRef = useRef(0)
   const simStartedRef = useRef(0)
   const lastPostRef = useRef(0)
+  const lastPostedSeverityRef = useRef('normal')
   const lastUiRef = useRef(0)
   const reportRef = useRef(reportTelemetry)
   const notifyRef = useRef(onNotify)
 
   sensitivityRef.current = sensitivity
   themeRef.current = theme
+  targetIdRef.current = targetId
+  targetsRef.current = targets
   reportRef.current = reportTelemetry
   notifyRef.current = onNotify
 
@@ -210,18 +228,23 @@ export default function AcousticScanner({ theme = 'dark', reportTelemetry, onNot
     freqDataRef.current = null
   }, [])
 
-  const pushTelemetryIfNeeded = useCallback((severity, soundDb, vibration) => {
+  const pushTelemetryIfNeeded = useCallback((severity, soundDb, vibration, force = false) => {
     if (severity === 'normal') return
     const now = Date.now()
-    if (now - lastPostRef.current < 2000) return
+    const escalated = severity === 'critical' && lastPostedSeverityRef.current !== 'critical'
+    if (!force && !escalated && now - lastPostRef.current < 2000) return
     lastPostRef.current = now
+    lastPostedSeverityRef.current = severity
 
     const estimatedTemp = severity === 'critical'
       ? Number(clamp(76 + (soundDb - 85) * 0.75, 74, 88).toFixed(1))
       : Number(clamp(68 + (soundDb - 78) * 0.85, 67, 75).toFixed(1))
 
+    const deviceId = targetIdRef.current || 'cyclone-01'
+    const label = targetsRef.current.find(item => item.id === deviceId)?.label || deviceId
+
     const payload = {
-      device_id: 'cyclone-01',
+      device_id: deviceId,
       vibration: Number(clamp(vibration, 0.5, 12.0).toFixed(2)),
       sound_db: Number(clamp(soundDb, 55.0, 98.0).toFixed(1)),
       temperature: estimatedTemp,
@@ -230,7 +253,7 @@ export default function AcousticScanner({ theme = 'dark', reportTelemetry, onNot
     if (typeof reportRef.current === 'function') {
       reportRef.current(payload).then(() => {
         const stamp = new Date().toLocaleTimeString('ka-GE', { hour12: false })
-        setLastSync(`ციკლონი #1 · ${stamp}`)
+        setLastSync(`${label} · ${stamp}`)
       })
     }
   }, [])
@@ -266,11 +289,11 @@ export default function AcousticScanner({ theme = 'dark', reportTelemetry, onNot
       if (isSimActive) {
         const elapsed = (now - simStartedRef.current) / 1000
         const duration = (simUntilRef.current - simStartedRef.current) / 1000
-        // Smooth envelope: quick ramp up, sustained critical peak, smooth settle
-        const envelope = elapsed < 0.7
-          ? elapsed / 0.7
-          : elapsed > duration - 1.1
-          ? Math.max(0, (duration - elapsed) / 1.1)
+        // Fast ramp into sustained critical peak, smooth settle at the end
+        const envelope = elapsed < 0.25
+          ? 0.45 + (elapsed / 0.25) * 0.55
+          : elapsed > duration - 0.9
+          ? Math.max(0, (duration - elapsed) / 0.9)
           : 1.0
 
         const nyquist = sampleRate / 2
@@ -280,20 +303,22 @@ export default function AcousticScanner({ theme = 'dark', reportTelemetry, onNot
 
         for (let i = 0; i < bins.length; i++) {
           const hz = i * binHz
-          const d1 = (hz - centerHz) / 420
-          const d2 = (hz - harmonicHz) / 600
-          const lowRumble = hz < 550 ? 95 * envelope : 0
-          const spike = (235 * Math.exp(-d1 * d1) + 150 * Math.exp(-d2 * d2) + lowRumble) * envelope
-          const jitter = (Math.random() - 0.5) * 26 * envelope
-          bins[i] = clamp(Math.round(Math.max(bins[i], spike + jitter + 30 * envelope)), 0, 255)
+          const d1 = (hz - centerHz) / 720
+          const d2 = (hz - harmonicHz) / 880
+          const lowRumble = hz < 900 ? 185 * envelope : 0
+          const broadband = 135 * envelope
+          const spike = (255 * Math.exp(-d1 * d1) + 215 * Math.exp(-d2 * d2) + lowRumble + broadband) * envelope
+          const jitter = (Math.random() - 0.5) * 24 * envelope
+          bins[i] = clamp(Math.round(Math.max(bins[i], spike + jitter)), 0, 255)
         }
       } else if (simUntilRef.current > 0) {
         simUntilRef.current = 0
+        lastPostedSeverityRef.current = 'normal'
         setSimulatingSpike(false)
       }
 
       // Compute weighted RMS energy, high-frequency ratio (2-6 kHz), and peak Hz
-      const sens = sensitivityRef.current
+      const sens = isSimActive ? Math.max(sensitivityRef.current, 1.15) : sensitivityRef.current
       const nyquist = sampleRate / 2
       const binHz = nyquist / bins.length
       const maxInspect = Math.min(bins.length, Math.floor(8000 / binHz))
@@ -409,9 +434,19 @@ export default function AcousticScanner({ theme = 'dark', reportTelemetry, onNot
     simStartedRef.current = now
     simUntilRef.current = now + 5600
     lastPostRef.current = 0
+    lastPostedSeverityRef.current = 'normal'
     setSimulatingSpike(true)
+    const label = targetsRef.current.find(item => item.id === targetIdRef.current)?.label || targetIdRef.current
+    setMetrics({
+      soundDb: 92.4,
+      peakHz: 2680,
+      vibration: 8.65,
+      severity: 'critical',
+    })
+    // Dispatch critical reading immediately on click so AlertBanner & map react with zero delay.
+    pushTelemetryIfNeeded('critical', 92.4, 8.65, true)
     if (typeof notifyRef.current === 'function') {
-      notifyRef.current('აკუსტიკური ანომალიის სიმულაცია გაეშვა — იგზავნება ციკლონი #1-ზე')
+      notifyRef.current(`აკუსტიკური ანომალია გაიგზავნა: ${label} (92.4 დბ · 8.65 g)`)
     }
     runLoop()
   }
@@ -464,18 +499,30 @@ export default function AcousticScanner({ theme = 'dark', reportTelemetry, onNot
           სატესტო ანომალიის ხმის სიმულაცია
         </button>
       </div>
-      <label className="acoustic-slider">
-        <span><SlidersHorizontal size={14}/>მგრძნობელობა ({Math.round(sensitivity * 100)}%)</span>
-        <input
-          type="range"
-          min="0.5"
-          max="2.0"
-          step="0.05"
-          value={sensitivity}
-          onChange={event => setSensitivity(Number(event.target.value))}
-          aria-label="მიკროფონის მგრძნობელობა"
-        />
-      </label>
+      <div className="acoustic-controls">
+        <label className="acoustic-target">
+          <span>სამიზნე დანადგარი</span>
+          <select
+            value={targetId}
+            onChange={event => setTargetId(event.target.value)}
+            aria-label="სამიზნე დანადგარი"
+          >
+            {targets.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </select>
+        </label>
+        <label className="acoustic-slider">
+          <span><SlidersHorizontal size={14}/>მგრძნობელობა ({Math.round(sensitivity * 100)}%)</span>
+          <input
+            type="range"
+            min="0.5"
+            max="2.0"
+            step="0.05"
+            value={sensitivity}
+            onChange={event => setSensitivity(Number(event.target.value))}
+            aria-label="მიკროფონის მგრძნობელობა"
+          />
+        </label>
+      </div>
     </div>
 
     {micError && <div className="acoustic-error" role="alert">

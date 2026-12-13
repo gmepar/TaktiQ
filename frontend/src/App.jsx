@@ -110,9 +110,16 @@ function Sidebar({ collapsed, toggle, critical, connection, close, view, navigat
   </aside>
 }
 
+const DASHBOARD_ROLES = ['live', 'manager', 'reliability', 'maintenance', 'shift']
+
 function pageFromHash() {
   const id = location.hash.slice(1).split('/')[0]
   return views.some(item => item.id === id) ? id : 'chat'
+}
+
+function roleFromHash() {
+  const id = location.hash.slice(1).split('/')[1]
+  return DASHBOARD_ROLES.includes(id) ? id : 'live'
 }
 
 function App() {
@@ -123,6 +130,7 @@ function App() {
   // one page per menu item: the chat, the live dashboard or the devices log
   // the address keeps the page (#dashboard, #devices/cyclone-01), so a link can open one directly
   const [view, setView] = useState(() => pageFromHash())
+  const [dashboardRole, setDashboardRole] = useState(() => view === 'dashboard' ? roleFromHash() : 'live')
   const [deviceId, setDeviceId] = useState(() => view === 'devices' && location.hash.split('/')[1] || null)
   const [, setMobile] = useState(compactLayout.matches)
   const [collapsed, setCollapsed] = useState(false)
@@ -177,11 +185,23 @@ function App() {
     return () => clearTimeout(timer)
   }, [notice])
 
-  function navigate(next) {
+  function navigate(next, role = 'live') {
     setView(next)
+    if (next === 'dashboard') setDashboardRole(role)
     setDeviceId(null)
     setMenu(false)
-    history.replaceState(null, '', next === 'chat' ? location.pathname : '#' + next)
+    const hash = next === 'chat'
+      ? location.pathname
+      : next === 'dashboard' && role !== 'live'
+      ? '#dashboard/' + role
+      : '#' + next
+    history.replaceState(null, '', hash)
+  }
+
+  function openDashboardRole(role) {
+    setDashboardRole(role)
+    history.replaceState(null, '', '#dashboard' + (role === 'live' ? '' : '/' + role))
+    panelScroll.current?.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function openDevice(id) {
@@ -211,8 +231,8 @@ function App() {
 
   async function runDemo(type) {
     setMenu(false)
-    await simulate(type)
-    setNotice(({ reset: 'ციკლონი აღდგენილია', jam: 'გაჭედვის სიმულაცია', overheat: 'გადახურების სიმულაცია' })[type])
+    await simulate(type, 'cyclone-01')
+    setNotice(({ reset: 'ციკლონი აღდგენილია', jam: 'გაჭედვის სიმულაცია გაეშვა', overheat: 'გადახურების სიმულაცია გაეშვა' })[type])
   }
 
   async function runStory() {
@@ -220,12 +240,14 @@ function App() {
     setStory(true)
     setMenu(false)
     resetChat()
-    navigate('dashboard')
+    navigate('dashboard', 'live')
     try {
-      await simulate('reset')
-      await wait(2500)
-      await simulate('jam')
-      await wait(3500)
+      setNotice('დემო: სისტემის საწყისი მდგომარეობა…')
+      await simulate('reset', 'cyclone-01')
+      await wait(2200)
+      setNotice('დემო: ციკლონი #1-ზე გაჭედვა დაფიქსირდა!')
+      await simulate('jam', 'cyclone-01')
+      await wait(3200)
       await send(storyQuestion)
     } finally {
       setStory(false)
@@ -266,7 +288,8 @@ function App() {
           <div ref={panelScroll} className="panel-scroll min-h-0 flex-1 overflow-y-auto" key={view}>
             {view === 'dashboard'
               ? <Dashboard data={data} connection={connection} theme={theme}
-                  reportTelemetry={reportTelemetry} onNotify={setNotice} scrollContainer={panelScroll}/>
+                  role={dashboardRole} openRole={openDashboardRole}
+                  reportTelemetry={reportTelemetry} onNotify={setNotice}/>
               : <Devices devices={data.devices} connection={connection} selected={deviceId} open={openDevice}/>}
           </div>
         </main>}

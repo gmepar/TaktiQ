@@ -1,7 +1,7 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 import {
-  Activity, AudioLines, Bell, ChevronLeft, ChevronRight, CircleAlert, Cpu, Factory,
-  Gauge, HeartPulse, Mic, Radio, Thermometer, TriangleAlert, UsersRound, Wallet, Waves, Wrench,
+  Activity, AudioLines, Bell, Cable, ChevronLeft, ChevronRight, CircleAlert, Cpu, Factory,
+  Fan, Gauge, HeartPulse, Mic, Radio, Thermometer, TriangleAlert, UsersRound, Wallet, Waves, Wind, Wrench,
 } from 'lucide-react'
 import { gel, localized } from './content'
 import './roles/roles.css'
@@ -40,6 +40,7 @@ function RoleTabs({ role, open }) {
 }
 const names = { normal: 'ნორმაშია', warning: 'გაფრთხილება', critical: 'კრიტიკული' }
 const images = { 'cyclone-01': 'cyclone', 'reducer-02': 'reducer', 'packaging-03': 'packaging' }
+const deviceIcons = { 'extruder-04': Cable, 'compressor-05': Wind, 'kiln-fan-06': Fan }
 
 function KPIs({ kpis }) {
   const cards = [
@@ -68,12 +69,13 @@ export function Status({ status }) {
 // With onOpen the whole card is one click target (the title button stretches over it).
 export function Device({ device, onOpen }) {
   const art = images[device.id]
+  const Icon = deviceIcons[device.id] || Cpu
   const name = deviceName(device.name_ka)
   return <article className={'surface device ' + device.status + (onOpen ? ' openable' : '')}>
     <h3 title={device.name_ka}>{onOpen ? <button className="device-open" onClick={onOpen}>{name}</button> : name}</h3>
     <Status status={device.status}/>
     <div className="device-details flex items-center">
-      {art ? <div className={'machine ' + art} aria-hidden="true"/> : <Cpu className="machine"/>}
+      {art ? <div className={'machine ' + art} aria-hidden="true"/> : <div className="machine-badge" aria-hidden="true"><Icon size={34}/></div>}
       <div className="measures">
         <span title="ვიბრაცია"><Waves/>{device.vibration} g</span>
         <span title="ხმაური"><AudioLines/>{device.sound_db} დბ</span>
@@ -84,23 +86,27 @@ export function Device({ device, onOpen }) {
 }
 
 function Devices({ devices, connection }) {
-  const [index, setIndex] = useState(0)
-  const last = Math.max(0, devices.length - 3)
-  const first = Math.min(last, index)
+  const PAGE_SIZE = 6
+  const [page, setPage] = useState(0)
+  const totalPages = Math.max(1, Math.ceil(devices.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages - 1)
+  const first = currentPage * PAGE_SIZE
+  const visible = devices.slice(first, first + PAGE_SIZE)
   const state = { live: 'პირდაპირი', offline: 'დემო მონაცემები', connecting: 'დაკავშირება…' }
   return <section className="equipment">
     <div className="section-title flex items-center">
-      <h2>მოწყობილობები</h2>
+      <h2>მოწყობილობები · {devices.length}</h2>
       <span className={'connection ' + connection}><i className="dot"/>{state[connection]}</span>
-      {last > 0 && <div className="ml-auto flex gap-1">
-        <button className="icon-button" aria-label="წინა მოწყობილობა" disabled={first === 0}
-          onClick={() => setIndex(first - 1)}><ChevronLeft size={16}/></button>
-        <button className="icon-button" aria-label="შემდეგი მოწყობილობა" disabled={first === last}
-          onClick={() => setIndex(first + 1)}><ChevronRight size={16}/></button>
+      {totalPages > 1 && <div className="ml-auto flex items-center gap-2">
+        <span className="muted">{first + 1}–{first + visible.length} / {devices.length}</span>
+        <button className="icon-button" aria-label="წინა გვერდი" disabled={currentPage === 0}
+          onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16}/></button>
+        <button className="icon-button" aria-label="შემდეგი გვერდი" disabled={currentPage >= totalPages - 1}
+          onClick={() => setPage(currentPage + 1)}><ChevronRight size={16}/></button>
       </div>}
     </div>
     <div className="device-grid grid grid-cols-3">
-      {devices.slice(first, first + 3).map(device => <Device key={device.id} device={device}/>)}
+      {visible.map(device => <Device key={device.id} device={device}/>)}
     </div>
     {!devices.length && <p className="muted">მოწყობილობები ჯერ არ არის დაკავშირებული</p>}
   </section>
@@ -167,14 +173,18 @@ function Live({ data, connection, theme, openRole }) {
   </div>
 }
 
-export default function Dashboard({ data, connection, theme, reportTelemetry, onNotify, scrollContainer }) {
-  const [role, setRole] = useState(roleFromHash)
+export default function Dashboard({ data, connection, theme, role: controlledRole, openRole, reportTelemetry, onNotify }) {
+  const [localRole, setLocalRole] = useState(roleFromHash)
+  const role = controlledRole ?? localRole
   function open(id) {
-    setRole(id)
-    history.replaceState(null, '', '#dashboard' + (id === 'live' ? '' : '/' + id))
-    scrollContainer?.current?.scrollTo({ top: 0, behavior: 'smooth' })
+    if (typeof openRole === 'function') {
+      openRole(id)
+    } else {
+      setLocalRole(id)
+      history.replaceState(null, '', '#dashboard' + (id === 'live' ? '' : '/' + id))
+    }
   }
-  const View = roles.find(item => item.id === role).view
+  const View = (roles.find(item => item.id === role) ?? roles[0]).view
   return <>
     <RoleTabs role={role} open={open}/>
     <div id="role-panel" role="tabpanel" aria-labelledby={'tab-' + role}>

@@ -8,7 +8,7 @@ import {
   simulateDemo,
 } from './demo'
 
-const baseURL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
+const baseURL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '')
 
 async function request(path, payload, timeout) {
   const controller = new AbortController()
@@ -36,54 +36,62 @@ export function useMonitoring() {
   const [simulating, setSimulating] = useState('')
   const revision = useRef(0)
   const posting = useRef(false)
+  const localOverrideUntil = useRef(0)
 
-  const refresh = useCallback(async (simulation) => {
-    if (posting.current) return
+  const refresh = useCallback(async ({ force = false, fallback } = {}) => {
+    if (posting.current && !force) return
+    if (!force && Date.now() < localOverrideUntil.current) return
     const current = ++revision.current
     try {
-      const snapshot = await request('/api/dashboard', null, 1900)
+      const snapshot = await request('/api/dashboard', null, 4000)
       if (current !== revision.current) return
       if (!snapshot?.kpis || !Array.isArray(snapshot.devices)
         || !Array.isArray(snapshot.recent_alerts) || !Array.isArray(snapshot.recent_telemetry)) {
         throw new Error('მონაცემები არასრულია')
       }
+      localOverrideUntil.current = 0
       setData(snapshot)
       setConnection('live')
     } catch {
       // Keep the last snapshot, including any unacknowledged critical readings.
       if (current !== revision.current) return
-      if (simulation) setData(previous => simulateDemo(previous, simulation))
+      if (fallback) setData(fallback)
       setConnection('offline')
     }
   }, [])
 
   useEffect(() => {
     refresh()
-    const timer = setInterval(refresh, 2000)
+    const timer = setInterval(() => {
+      refresh()
+    }, 2500)
     return () => {
       clearInterval(timer)
       revision.current++
     }
   }, [refresh])
 
-  async function simulate(type) {
+  const simulate = useCallback(async (type, deviceId = 'cyclone-01') => {
     if (posting.current) return
     posting.current = true
     revision.current++
     setSimulating(type)
+    // Apply immediately so UI reacts with zero perceived lag even if backend is offline or slow.
+    setData(previous => simulateDemo(previous, type, deviceId))
     try {
-      const result = await request('/api/simulate/anomaly', { device_id: 'cyclone-01', type }, 3000)
+      const result = await request('/api/simulate/anomaly', { device_id: deviceId, type }, 5000)
       if (result?.status !== 'simulated') throw new Error('სიმულაცია ვერ შესრულდა')
+      localOverrideUntil.current = 0
       posting.current = false
-      await refresh(type)
+      await refresh({ force: true })
     } catch {
-      setData(previous => simulateDemo(previous, type))
+      localOverrideUntil.current = Date.now() + 8000
       setConnection('offline')
     } finally {
       posting.current = false
       setSimulating('')
     }
-  }
+  }, [refresh])
 
   const reportTelemetry = useCallback(async ({ device_id, vibration, sound_db, temperature }) => {
     const payload = {
@@ -95,15 +103,23 @@ export function useMonitoring() {
     if (!Number.isFinite(payload.vibration) || !Number.isFinite(payload.sound_db) || !Number.isFinite(payload.temperature)) {
       return { offline: true, ok: false }
     }
+    posting.current = true
+    revision.current++
+    // Optimistically reflect live acoustic telemetry right away so AlertBanner & map respond instantly.
+    setData(previous => applyTelemetryDemo(previous, payload))
     try {
-      const response = await request('/api/telemetry', payload, 2500)
+      const response = await request('/api/telemetry', payload, 4500)
       if (response?.status !== 'ok') throw new Error('ტელემეტრია ვერ გაიგზავნა')
-      await refresh()
+      localOverrideUntil.current = 0
+      posting.current = false
+      await refresh({ force: true })
       return { offline: false, ok: true, response }
     } catch {
-      setData(previous => applyTelemetryDemo(previous, payload))
+      localOverrideUntil.current = Date.now() + 8000
       setConnection('offline')
       return { offline: true, ok: true }
+    } finally {
+      posting.current = false
     }
   }, [refresh])
 

@@ -9,8 +9,23 @@ function localTime(milliseconds) {
 const cyclone = 'ციკლონი #1 (ცემენტის ხაზი)'
 const reducer = 'რედუქტორი #2 (წისქვილი)'
 const packaging = 'შესაფუთი ხაზი #3 (კვების წარმოება)'
-// Same downtime hours and GEL rates as the seeded weekly report.
-const weeklyLoss = 6 * 640 + 4.5 * 420 + 2.25 * 290
+const extruder = 'კაბელის ექსტრუდერი #4 (იზოლაციის ხაზი)'
+const compressor = 'ჰაერის კომპრესორი #5 (ცენტრალური სისტემა)'
+const kilnFan = 'ღუმელის ვენტილატორი #6 (ID Fan)'
+
+const DEMO_BASELINES = {
+  'cyclone-01': { name_ka: cyclone, vibration: 2.4, sound_db: 71, temperature: 58 },
+  'reducer-02': { name_ka: reducer, vibration: 2.8, sound_db: 73, temperature: 61 },
+  'packaging-03': { name_ka: packaging, vibration: 1.6, sound_db: 65, temperature: 49 },
+  'extruder-04': { name_ka: extruder, vibration: 2.6, sound_db: 74, temperature: 68 },
+  'compressor-05': { name_ka: compressor, vibration: 2.1, sound_db: 76.5, temperature: 62 },
+  'kiln-fan-06': { name_ka: kilnFan, vibration: 3.1, sound_db: 79, temperature: 64 },
+}
+
+// Same downtime hours and GEL rates as the seeded weekly report across all 6 devices.
+const weeklyLoss = Math.round(
+  (6 * 640 + 4.5 * 420 + 2.25 * 290 + (95 / 60) * 510 + (80 / 60) * 380 + (130 / 60) * 720) * 100,
+) / 100
 
 export function createDemoDashboard() {
   const now = Date.now()
@@ -20,15 +35,16 @@ export function createDemoDashboard() {
   const sound = [68, 71, 73, 70, 74, 77, 70, 67, 70, 76, 73, 68, 70, 72, 78, 80.2, 87.1, 74, 67, 69, 74, 76, 72, 71]
   const temperature = [56, 58, 59, 60, 58, 56, 54, 55, 57, 58, 61, 60, 59, 62, 65, 69.5, 71.2, 67, 63, 61, 58, 56, 57, 58]
   const events = [
+    [10, kilnFan, 'warning', 'ღუმელის ვენტილატორზე ვიბრაციამ 5.2 g-ს მიაღწია.'],
     [15, packaging, 'warning', 'შესაფუთ ხაზზე ვიბრაცია 4.9 g-მდე გაიზარდა.'],
+    [20, extruder, 'warning', 'კაბელის ექსტრუდერზე ტემპერატურა 72.1 °C-მდე გაიზარდა.'],
     [25, reducer, 'warning', 'რედუქტორის ტემპერატურამ 72.4 °C-ს მიაღწია.'],
     [35, cyclone, 'critical', 'ციკლონზე ვიბრაციამ 6.8 g-ს მიაღწია, ხმაურმა კი 87.1 დბ-ს.'],
-    [40, cyclone, 'warning', 'ციკლონზე ვიბრაცია 5.3 g-მდე გაიზარდა.'],
   ]
   return {
     kpis: {
-      active_devices: 3,
-      uptime_percent: 97.5,
+      active_devices: 6,
+      uptime_percent: 97.9,
       alerts_today: events.filter(([minutes]) => minutesAgo(minutes).slice(0, 10) === last_seen.slice(0, 10)).length,
       estimated_loss_gel: weeklyLoss,
     },
@@ -36,6 +52,9 @@ export function createDemoDashboard() {
       { id: 'cyclone-01', name_ka: cyclone, status: 'normal', vibration: 2.4, sound_db: 71, temperature: 58, last_seen },
       { id: 'reducer-02', name_ka: reducer, status: 'normal', vibration: 2.8, sound_db: 73, temperature: 61, last_seen },
       { id: 'packaging-03', name_ka: packaging, status: 'normal', vibration: 1.6, sound_db: 65, temperature: 49, last_seen },
+      { id: 'extruder-04', name_ka: extruder, status: 'normal', vibration: 2.6, sound_db: 74, temperature: 68, last_seen },
+      { id: 'compressor-05', name_ka: compressor, status: 'normal', vibration: 2.1, sound_db: 76.5, temperature: 62, last_seen },
+      { id: 'kiln-fan-06', name_ka: kilnFan, status: 'normal', vibration: 3.1, sound_db: 79, temperature: 64, last_seen },
     ],
     recent_telemetry: vibration.map((value, index) => ({
       timestamp: minutesAgo((vibration.length - 1 - index) * 5).slice(11, 16),
@@ -75,30 +94,39 @@ export function demoDeviceLog(device, date) {
   return { device: { id: device.id, name_ka: device.name_ka }, date: day, days, entries, downtime: [] }
 }
 
-export function simulateDemo(dashboard, type) {
+export function simulateDemo(dashboard, type, deviceId = 'cyclone-01') {
   const last_seen = localTime(Date.now())
   const timestamp = last_seen.slice(11, 16)
+  const base = DEMO_BASELINES[deviceId] ?? DEMO_BASELINES['cyclone-01']
   const readings = {
     jam: { vibration: 9.4, sound_db: 93.2, temperature: 76.5 },
     overheat: { vibration: 3.6, sound_db: 79, temperature: 94.5 },
-    reset: { vibration: 2.4, sound_db: 71, temperature: 58 },
+    reset: { vibration: base.vibration, sound_db: base.sound_db, temperature: base.temperature },
   }[type]
   const status = type === 'reset' ? 'normal' : 'critical'
+  const target = dashboard.devices.find(device => device.id === deviceId)
+  const targetName = target?.name_ka || base.name_ka
+  const shortName = targetName.split(' (')[0]
   const devices = dashboard.devices.map(device =>
-    device.id === 'cyclone-01' ? { ...device, ...readings, status, last_seen } : device,
+    device.id === deviceId ? { ...device, ...readings, status, last_seen } : device,
   )
   const result = {
-    ...dashboard, devices,
-    recent_telemetry: [...dashboard.recent_telemetry.slice(-23), { timestamp, ...readings }],
+    ...dashboard,
+    devices,
+    recent_telemetry: deviceId === 'cyclone-01'
+      ? [...dashboard.recent_telemetry.slice(-23), { timestamp, ...readings }]
+      : dashboard.recent_telemetry,
   }
   if (type === 'reset') return result
 
   const alert = {
     id: Math.max(0, ...dashboard.recent_alerts.map(item => item.id)) + 1,
-    timestamp, device_name_ka: cyclone, severity: status,
+    timestamp,
+    device_name_ka: targetName,
+    severity: status,
     message_ka: type === 'jam'
-      ? 'ციკლონი #1 გაიჭედა — ვიბრაცია 9.4 g, ხმაური 93.2 დბ.'
-      : 'ციკლონი #1 გადახურდა — ტემპერატურა 94.5 °C.',
+      ? `${shortName} გაიჭედა — ვიბრაცია 9.4 g, ხმაური 93.2 დბ.`
+      : `${shortName} გადახურდა — ტემპერატურა 94.5 °C.`,
   }
   result.recent_alerts = [alert, ...dashboard.recent_alerts.slice(0, 9)]
   result.kpis = { ...dashboard.kpis, alerts_today: dashboard.kpis.alerts_today + 1 }
@@ -150,6 +178,9 @@ const DECISION_DEVICES = {
   'cyclone-01': { name_ka: cyclone, short: 'ციკლონი #1', rate: 640 },
   'reducer-02': { name_ka: reducer, short: 'რედუქტორი #2', rate: 420 },
   'packaging-03': { name_ka: packaging, short: 'შესაფუთი ხაზი #3', rate: 290 },
+  'extruder-04': { name_ka: extruder, short: 'კაბელის ექსტრუდერი #4', rate: 510 },
+  'compressor-05': { name_ka: compressor, short: 'ჰაერის კომპრესორი #5', rate: 380 },
+  'kiln-fan-06': { name_ka: kilnFan, short: 'ღუმელის ვენტილატორი #6', rate: 720 },
 }
 
 const ISSUE_PROFILES = {

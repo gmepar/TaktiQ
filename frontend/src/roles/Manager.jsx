@@ -7,13 +7,18 @@ const deviceIcons = { Motor: Cog, Power: Zap, Thermo: Thermometer, Air: Wind, Br
 const art = { 'cyclone-01': 'cyclone', 'reducer-02': 'reducer', 'packaging-03': 'packaging' }
 const criticality = ['', 'მაღალი', 'საშუალო', 'დაბალი']
 
-// The three demo machines follow the live feed, so a jam on stage turns their pin red here too.
+// Live devices follow the real-time feed, so an anomaly turns their plant-map pin red too.
+const LIVE_ALIASES = {
+  'id-fan': 'kiln-fan-06',
+  compressor: 'compressor-05',
+}
+
 function withLive(devices) {
   const live = Object.fromEntries(devices.map(device => [device.id, device]))
   return assets.map(asset => {
-    const device = live[asset.id]
+    const device = live[asset.id] ?? live[LIVE_ALIASES[asset.id]]
     return device
-      ? { ...asset, status: fromLive[device.status] ?? asset.status, temp: device.temperature, vib: device.vibration }
+      ? { ...asset, live: true, status: fromLive[device.status] ?? asset.status, temp: device.temperature, vib: device.vibration }
       : asset
   })
 }

@@ -55,9 +55,9 @@ function Spectrum({ theme }) {
   </div>
 }
 
-export default function Reliability({ theme, reportTelemetry, onNotify }) {
+export default function Reliability({ devices, theme, reportTelemetry, onNotify }) {
   return <div className="role-view reliability">
-    <AcousticScanner theme={theme} reportTelemetry={reportTelemetry} onNotify={onNotify}/>
+    <AcousticScanner theme={theme} devices={devices} reportTelemetry={reportTelemetry} onNotify={onNotify}/>
     <Panel title="დანადგარი" icon={Cog} aside="კრიტიკულობა 1, მაღალი">
       <div className="asset-body">
         <div className="asset-photo"><Cog size={34}/></div>

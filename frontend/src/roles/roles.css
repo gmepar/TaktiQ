@@ -300,6 +300,28 @@
   border-color: var(--critical-line);
   color: var(--critical-text);
 }
+.acoustic-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+.acoustic-target {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.acoustic-target select {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
+  color: var(--text);
+  font-size: 12.5px;
+}
 .acoustic-slider {
   display: flex;
   flex-direction: column;
