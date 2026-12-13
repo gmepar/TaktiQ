@@ -1,10 +1,14 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, FiniteFloat, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StringConstraints
 
 
 Severity = Literal["normal", "warning", "critical"]
 AnomalyType = Literal["jam", "overheat", "reset"]
+IssueType = Literal["jam", "overheat", "bearing_wear"]
+RiskLevel = Literal["low", "medium", "high"]
+GanttStatus = Literal["done", "active", "late", "planned", "shifted", "emergency"]
+DecisionScenarioId = Literal["safe_stop", "smart_throttle", "ignore_risk"]
 NonEmptyText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
@@ -138,3 +142,40 @@ class SimulationRequest(ContractModel):
 class SimulationResponse(ContractModel):
     status: Literal["simulated"]
     alert: Literal[True]
+
+
+class DecisionSimulateRequest(ContractModel):
+    device_id: NonEmptyText
+    issue_type: IssueType
+    shift_hours_left: Annotated[int, Field(ge=1, le=24)]
+
+
+class GanttTaskBlock(ContractModel):
+    id: NonEmptyText
+    label_ka: NonEmptyText
+    start: float
+    duration: float
+    status: GanttStatus
+    shifted: bool
+
+
+class DecisionScenario(ContractModel):
+    id: DecisionScenarioId
+    title_ka: NonEmptyText
+    recommended: bool
+    risk_level: RiskLevel
+    deadlines_protected: bool
+    deadline_label_ka: NonEmptyText
+    estimated_loss_gel: float
+    savings_vs_ignore_gel: float
+    summary_ka: NonEmptyText
+    gantt_blocks: list[GanttTaskBlock]
+
+
+class DecisionSimulateResponse(ContractModel):
+    device_id: NonEmptyText
+    device_name_ka: NonEmptyText
+    hourly_loss_gel: float
+    issue_type: IssueType
+    shift_hours_left: int
+    scenarios: list[DecisionScenario]

@@ -1,5 +1,6 @@
 import { Activity, AudioWaveform, CircleAlert, Clock, Cog, GitCommitHorizontal, HeartPulse, Radio, Thermometer, Waves } from 'lucide-react'
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import AcousticScanner from '../AcousticScanner'
 import { bands, health, insights, lifecycle, spectrum } from './data'
 import { Panel, StatusTag, chartColors, num } from './ui'
 
@@ -54,8 +55,9 @@ function Spectrum({ theme }) {
   </div>
 }
 
-export default function Reliability({ theme }) {
+export default function Reliability({ theme, reportTelemetry, onNotify }) {
   return <div className="role-view reliability">
+    <AcousticScanner theme={theme} reportTelemetry={reportTelemetry} onNotify={onNotify}/>
     <Panel title="დანადგარი" icon={Cog} aside="კრიტიკულობა 1, მაღალი">
       <div className="asset-body">
         <div className="asset-photo"><Cog size={34}/></div>

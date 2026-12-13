@@ -1,22 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  ArrowUp, ArrowUpRight, ChartNoAxesCombined, ChevronRight, Cpu, Lightbulb,
-  SquarePen, Wand,
+  ArrowUp, ArrowUpRight, ChevronRight, Lightbulb, SquarePen,
 } from 'lucide-react'
-import { gel, localized, scenarios } from './content'
+import { localized, scenarios } from './content'
 import Logo from './Logo'
-
-const modes = [
-  ['auto', 'ავტო', Wand],
-  ['builder', 'სენსორის შექმნა', Cpu],
-  ['analytics', 'ანალიტიკა', ChartNoAxesCombined],
-]
 
 function Welcome({ launch, level }) {
   return <div className="welcome m-auto w-full shrink-0 text-center">
     <Logo level={level} size="large"/>
-    <h1>აღწერეთ დანადგარი ან დასვით კითხვა</h1>
-    <p>AI დააპროექტებს სენსორს ან გააანალიზებს საწარმოს გაზომვებსა და დანაკარგებს</p>
+    <h1>დასვით კითხვა დანადგარებსა და ზარალზე</h1>
+    <p>AI აანალიზებს ცოცხალ ტელემეტრიას, გაჩერების მიზეზებსა და ფინანსურ დანაკარგებს ლარებში</p>
     <div className="starters mx-auto grid max-w-xl grid-cols-2 gap-3">
       {scenarios.map(({ icon: Icon, card }, index) => <button
         className="starter group" key={card} onClick={() => launch(index)}>
@@ -30,42 +23,28 @@ function Welcome({ launch, level }) {
   </div>
 }
 
-function Response({ message, displayBlueprint, openDashboard }) {
-  const { mode, result, offline } = message
+function Response({ message, openDashboard }) {
+  const { result, offline } = message
   return <article className="answer">
     <div className="speaker flex items-center gap-2">TaktiQ AI
       {offline && <small>დემო რეჟიმი</small>}
     </div>
-    {mode === 'builder' ? <div className="chat-blueprint">
-      <h3 className="flex items-center gap-2"><Cpu size={18}/>{result.device_name_ka}</h3>
-      <p>{localized(result.summary_ka)}</p>
-      <div className="flex flex-wrap gap-2">
-        <span className="chip">{result.sensors.length} სენსორი</span>
-        <span className="chip">{gel(result.estimated_total_gel)}</span>
-        <span className="chip">{result.delivery_hours} საათში მიწოდება</span>
-      </div>
-      <button className="text-link" onClick={() => displayBlueprint(result)}>
-        გახსენი სტუდიაში <ChevronRight size={15}/>
-      </button>
-    </div> : <>
-      <p>{localized(result.answer_ka)}</p>
-      <div className="my-3 flex flex-wrap gap-2">
-        {result.highlights.map((item, index) => <span key={index} className="chip">{localized(item)}</span>)}
-      </div>
-      <div className="recommendation">
-        <h3 className="flex items-center gap-2"><Lightbulb size={16}/>რეკომენდაცია</h3>
-        <p>{localized(result.recommendation_ka)}</p>
-      </div>
-      <button className="text-link" onClick={openDashboard}>
-        ნახე ლაივ დეშბორდი <ChevronRight size={15}/>
-      </button>
-    </>}
+    <p>{localized(result.answer_ka)}</p>
+    <div className="my-3 flex flex-wrap gap-2">
+      {result.highlights.map((item, index) => <span key={index} className="chip">{localized(item)}</span>)}
+    </div>
+    <div className="recommendation">
+      <h3 className="flex items-center gap-2"><Lightbulb size={16}/>რეკომენდაცია</h3>
+      <p>{localized(result.recommendation_ka)}</p>
+    </div>
+    <button className="text-link" onClick={openDashboard}>
+      ნახე ლაივ დეშბორდი <ChevronRight size={15}/>
+    </button>
   </article>
 }
 
-export default function Chat({ messages, loading, send, launch, displayBlueprint, resetChat, openDashboard, level, tools }) {
+export default function Chat({ messages, loading, send, launch, resetChat, openDashboard, level, tools }) {
   const [text, setText] = useState('')
-  const [mode, setMode] = useState('auto')
   const input = useRef(null)
   const feed = useRef(null)
 
@@ -78,7 +57,7 @@ export default function Chat({ messages, loading, send, launch, displayBlueprint
   function submit(event) {
     event.preventDefault()
     if (!text.trim() || loading) return
-    send(text, mode)
+    send(text)
     setText('')
     input.current.focus()
   }
@@ -86,7 +65,6 @@ export default function Chat({ messages, loading, send, launch, displayBlueprint
   function newChat() {
     resetChat()
     setText('')
-    setMode('auto')
     input.current.focus()
   }
 
@@ -102,7 +80,7 @@ export default function Chat({ messages, loading, send, launch, displayBlueprint
         <div className="chat-feed mx-auto flex w-full flex-col gap-6" aria-live="polite">
           {messages.map((message, index) => message.prompt
             ? <div className="prompt" key={index}>{message.prompt}</div>
-            : <Response key={index} {...{ message, displayBlueprint, openDashboard }}/>)}
+            : <Response key={index} {...{ message, openDashboard }}/>)}
           {loading && <div role="status" className="loading">
             <span className="speaker flex items-center gap-2">პასუხს ვამზადებ…</span>
             <i/><i/><i/>
@@ -110,15 +88,9 @@ export default function Chat({ messages, loading, send, launch, displayBlueprint
         </div>}
     </div>
     <form onSubmit={submit} className="composer mt-auto w-full shrink-0">
-      <div className="modes flex w-full" role="group" aria-label="პასუხის რეჟიმი">
-        {modes.map(([id, label, Icon]) => <button type="button" key={id}
-          aria-pressed={mode === id} onClick={() => setMode(id)}>
-          <Icon size={14}/>{label}
-        </button>)}
-      </div>
       <div className="input-box flex items-end gap-2">
         <textarea ref={input} value={text} rows={1} aria-label="შეტყობინება"
-          placeholder="აღწერეთ დანადგარი ან დასვით კითხვა…"
+          placeholder="დასვით კითხვა დანადგარებზე, რისკებსა ან დანაკარგებზე…"
           onChange={event => setText(event.target.value)}
           onKeyDown={event => {
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) submit(event)

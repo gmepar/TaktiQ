@@ -4,7 +4,12 @@ from datetime import datetime, timedelta
 
 from .database import REPORT_PERIOD, database, now_local, stamp
 from .openai_client import request_openai
-from .schemas import AnalyticsResponse
+from .schemas import (
+    AnalyticsResponse,
+    DecisionScenario,
+    DecisionSimulateResponse,
+    GanttTaskBlock,
+)
 
 
 DEVICE_TERMS = {
@@ -355,3 +360,199 @@ def chat(question_ka: str) -> AnalyticsResponse:
         {"question_ka": question_ka, "statistics": stats},
     )
     return answer if answer is not None else _fallback(question, stats)
+
+
+_ISSUE_PROFILES = {
+    "jam": ("გაჭედვა", "კონუსის გაწმენდა და სერვისი", 1.0),
+    "overheat": ("გადახურება", "გაგრილებისა და შეზეთვის სერვისი", 1.12),
+    "bearing_wear": ("საკისრის ცვეთა", "საკისრის შემოწმება და შეცვლა", 0.94),
+}
+
+
+def simulate_decisions(
+    device_id: str, issue_type: str, shift_hours_left: int
+) -> DecisionSimulateResponse:
+    with database() as connection:
+        row = connection.execute(
+            "SELECT id, name_ka, hourly_loss_gel FROM devices WHERE id = ?",
+            (device_id,),
+        ).fetchone()
+
+    if row is not None:
+        device_name_ka = str(row["name_ka"])
+        raw_rate = float(row["hourly_loss_gel"])
+        hourly_loss_gel = raw_rate if raw_rate > 0 else 640.0
+    else:
+        device_name_ka = device_id
+        hourly_loss_gel = 640.0
+
+    short_name = device_name_ka.split(" (")[0]
+    issue_label, service_label, multiplier = _ISSUE_PROFILES[issue_type]
+    throttle_hours = min(shift_hours_left, 5)
+    idle_start = float(min(38.5 + shift_hours_left, 65.0))
+
+    safe_loss = float(round(2.0 * hourly_loss_gel * multiplier, 2))
+    throttle_loss = float(round(0.30 * throttle_hours * hourly_loss_gel * multiplier, 2))
+    ignore_loss = float(round(14.0 * hourly_loss_gel * multiplier, 2))
+
+    base_blocks = [
+        GanttTaskBlock(
+            id="base-1",
+            label_ka="ID ვენტილატორი · საკისრის შემოწმება",
+            start=6.0,
+            duration=7.0,
+            status="done",
+            shifted=False,
+        ),
+        GanttTaskBlock(
+            id="base-2",
+            label_ka="ციკლონი #1 · წინა ცვლის პროფილაქტიკა",
+            start=18.0,
+            duration=8.0,
+            status="done",
+            shifted=False,
+        ),
+        GanttTaskBlock(
+            id="base-3",
+            label_ka="კომპრესორი · ფილტრის შეცვლა",
+            start=56.0,
+            duration=4.0,
+            status="planned",
+            shifted=False,
+        ),
+    ]
+
+    scenarios = [
+        DecisionScenario(
+            id="safe_stop",
+            title_ka="დაუყოვნებლივი გაჩერება და სერვისი",
+            recommended=False,
+            risk_level="low",
+            deadlines_protected=False,
+            deadline_label_ka="1 კლიენტის შეკვეთა გადაიდება 2 სთ-ით",
+            estimated_loss_gel=safe_loss,
+            savings_vs_ignore_gel=float(round(ignore_loss - safe_loss, 2)),
+            summary_ka=(
+                f"2-საათიანი გეგმიური გაჩერება ({service_label}). "
+                "ავარიის რისკი 0%-ია, თუმცა მიმდინარე შეკვეთა 2 საათით გადაიდება."
+            ),
+            gantt_blocks=[
+                *base_blocks,
+                GanttTaskBlock(
+                    id="act-stop",
+                    label_ka=f"{short_name}: დაუყოვნებლივი გაჩერება (2 სთ)",
+                    start=38.5,
+                    duration=2.0,
+                    status="active",
+                    shifted=True,
+                ),
+                GanttTaskBlock(
+                    id="act-order-delay",
+                    label_ka="კლიენტის შეკვეთა #412 (+2 სთ გადადება)",
+                    start=40.5,
+                    duration=6.0,
+                    status="late",
+                    shifted=True,
+                ),
+                GanttTaskBlock(
+                    id="act-resume",
+                    label_ka=f"{short_name}: სტანდარტულ რეჟიმში მუშაობა",
+                    start=46.5,
+                    duration=7.5,
+                    status="planned",
+                    shifted=False,
+                ),
+            ],
+        ),
+        DecisionScenario(
+            id="smart_throttle",
+            title_ka="ჭკვიანი დატვირთვის შემცირება — რეკომენდებული",
+            recommended=True,
+            risk_level="low",
+            deadlines_protected=True,
+            deadline_label_ka="ვადები დაცულია",
+            estimated_loss_gel=throttle_loss,
+            savings_vs_ignore_gel=float(round(ignore_loss - throttle_loss, 2)),
+            summary_ka=(
+                f"დანადგარი იმუშავებს 70% დატვირთვით მომდევნო თავისუფალ ფანჯრამდე ({shift_hours_left} სთ). "
+                "ყველა შეკვეთა დროულად ჩაბარდება, სერვისი კი გადავა თავისუფალ ინტერვალში."
+            ),
+            gantt_blocks=[
+                *base_blocks,
+                GanttTaskBlock(
+                    id="act-throttle",
+                    label_ka=f"{short_name}: 70% დატვირთვით უსაფრთხო მუშაობა",
+                    start=38.5,
+                    duration=float(shift_hours_left),
+                    status="active",
+                    shifted=True,
+                ),
+                GanttTaskBlock(
+                    id="act-order-ok",
+                    label_ka="კლიენტის შეკვეთა #412 (ვადაში ჩაბარება)",
+                    start=38.5,
+                    duration=float(min(shift_hours_left, 5)),
+                    status="planned",
+                    shifted=False,
+                ),
+                GanttTaskBlock(
+                    id="act-idle-svc",
+                    label_ka=f"{short_name}: {service_label} (თავისუფალ ფანჯარაში)",
+                    start=idle_start,
+                    duration=2.5,
+                    status="shifted",
+                    shifted=True,
+                ),
+            ],
+        ),
+        DecisionScenario(
+            id="ignore_risk",
+            title_ka="გაგრძელება რეაგირების გარეშე",
+            recommended=False,
+            risk_level="high",
+            deadlines_protected=False,
+            deadline_label_ka="3 შეკვეთის ჩაშლის რისკი (12 სთ გაჩერება)",
+            estimated_loss_gel=ignore_loss,
+            savings_vs_ignore_gel=0.0,
+            summary_ka=(
+                f"კატასტროფული დაზიანების მაღალი რისკი ({issue_label}). "
+                "მოსალოდნელია 12-საათიანი ავარიული გაჩერება და ~7-ჯერ მეტი საგანგებო ზარალი."
+            ),
+            gantt_blocks=[
+                *base_blocks,
+                GanttTaskBlock(
+                    id="act-risk-run",
+                    label_ka=f"{short_name}: სრული დატვირთვა (რისკის ზონა)",
+                    start=38.5,
+                    duration=2.5,
+                    status="late",
+                    shifted=False,
+                ),
+                GanttTaskBlock(
+                    id="act-crash",
+                    label_ka=f"{short_name}: 12 სთ ავარიული გაჩერება ({issue_label})",
+                    start=41.0,
+                    duration=12.0,
+                    status="emergency",
+                    shifted=True,
+                ),
+                GanttTaskBlock(
+                    id="act-missed",
+                    label_ka="3 შეკვეთის გადადება და აღდგენა",
+                    start=53.0,
+                    duration=10.0,
+                    status="late",
+                    shifted=True,
+                ),
+            ],
+        ),
+    ]
+
+    return DecisionSimulateResponse(
+        device_id=device_id,
+        device_name_ka=device_name_ka,
+        hourly_loss_gel=float(hourly_loss_gel),
+        issue_type=issue_type,
+        shift_hours_left=int(shift_hours_left),
+        scenarios=scenarios,
+    )

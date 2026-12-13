@@ -105,51 +105,167 @@ export function simulateDemo(dashboard, type) {
   return result
 }
 
-const components = {
-  vibration: { name: 'MPU6050', purpose_ka: 'ვიბრაციის გაზომვა', price_gel: 18, match: /ვიბრაცი|რხევ|vibrat/i,
-    rule: 'ვიბრაცია > 4.5 g → გაფრთხილება, > 6.5 g → კრიტიკული განგაში' },
-  sound: { name: 'INMP441', purpose_ka: 'ხმაურის დონის გაზომვა', price_gel: 24, match: /ხმა|ხმის|აკუსტიკ|sound|noise/i,
-    rule: 'ხმაური > 85 დბ → კრიტიკული განგაში' },
-  temperature: { name: 'DS18B20', purpose_ka: 'ზედაპირის ტემპერატურის კონტროლი', price_gel: 20, match: /ტემპერატურ|გადახურ|სითბ|temperature/i,
-    rule: 'ტემპერატურა > 70 °C → გაფრთხილება, > 80 °C → კრიტიკული განგაში' },
-  count: { name: 'E18-D80NK', purpose_ka: 'პროდუქციის დათვლა ოპტიკური სენსორით', price_gel: 29, match: /აღრიცხვ|დათვლ|რაოდენობ|count/i,
-    rule: 'ჩართულ ხაზზე 30 წამში პროდუქტი არ გავიდა → გაჭედვის გაფრთხილება' },
-  humidity: { name: 'SHT31', purpose_ka: 'ჰაერის ტენიანობის გაზომვა', price_gel: 28, match: /ტენიანობ|humidity/i,
-    rule: 'ფარდობითი ტენიანობა > 80% → გაფრთხილება' },
+export function applyTelemetryDemo(dashboard, reading) {
+  const { device_id, vibration, sound_db, temperature } = reading
+  const last_seen = localTime(Date.now())
+  const timestamp = last_seen.slice(11, 16)
+  const severity = vibration > 6.5 || sound_db > 85 || temperature > 80
+    ? 'critical'
+    : vibration > 4.5 || temperature > 70 ? 'warning' : 'normal'
+
+  const target = dashboard.devices.find(device => device.id === device_id)
+  const deviceNameKa = target?.name_ka || cyclone
+  const devices = dashboard.devices.map(device =>
+    device.id === device_id
+      ? { ...device, vibration, sound_db, temperature, status: severity, last_seen }
+      : device,
+  )
+  const result = {
+    ...dashboard,
+    devices,
+    recent_telemetry: device_id === 'cyclone-01'
+      ? [...dashboard.recent_telemetry.slice(-23), { timestamp, vibration, sound_db, temperature }]
+      : dashboard.recent_telemetry,
+  }
+  if (severity === 'normal') return result
+
+  const parts = []
+  if (vibration > (severity === 'critical' ? 6.5 : 4.5)) parts.push(`ვიბრაცია ${vibration} g`)
+  if (sound_db > 85) parts.push(`ხმაურის დონე ${sound_db} დბ`)
+  if (temperature > (severity === 'critical' ? 80 : 70)) parts.push(`ტემპერატურა ${temperature} °C`)
+  const prefix = severity === 'critical' ? 'კრიტიკული განგაში' : 'გაფრთხილება'
+  const alert = {
+    id: Math.max(0, ...dashboard.recent_alerts.map(item => item.id)) + 1,
+    timestamp,
+    device_name_ka: deviceNameKa,
+    severity,
+    message_ka: `${prefix} მოწყობილობაზე „${deviceNameKa}“ — ${parts.join(', ') || `ხმაურის დონე ${sound_db} დბ`}.`,
+  }
+  result.recent_alerts = [alert, ...dashboard.recent_alerts.slice(0, 9)]
+  result.kpis = { ...dashboard.kpis, alerts_today: dashboard.kpis.alerts_today + 1 }
+  return result
 }
 
-export function demoBlueprint(prompt) {
-  const profiles = [
-    [/ციკლონ|ცემენტ|cyclone/i, 'CycloneGuard', ['vibration', 'sound', 'temperature'], 'მოდული ციკლონის გარე კედელზე მაგრდება და გაჭედვის ადრეულ ნიშნებს აფიქსირებს.'],
-    [/შესაფუთ|შეფუთ|კვების|დაფასო|კონვეიერ|packag/i, 'PackGuard', ['count', 'temperature'], 'ოპტიკური სენსორი ხაზიდან გამოსულ პროდუქტს ითვლის და ნაკადის შეწყვეტას აფიქსირებს.'],
-    [/წისქვილ|რედუქტორ|reducer/i, 'GearGuard', ['vibration', 'temperature'], 'საკისართან დამაგრებული მოდული რედუქტორის ვიბრაციასა და ტემპერატურას ზომავს.'],
+const DECISION_DEVICES = {
+  'cyclone-01': { name_ka: cyclone, short: 'ციკლონი #1', rate: 640 },
+  'reducer-02': { name_ka: reducer, short: 'რედუქტორი #2', rate: 420 },
+  'packaging-03': { name_ka: packaging, short: 'შესაფუთი ხაზი #3', rate: 290 },
+}
+
+const ISSUE_PROFILES = {
+  jam: { label_ka: 'გაჭედვა', service_ka: 'კონუსის გაწმენდა და სერვისი', mult: 1.0 },
+  overheat: { label_ka: 'გადახურება', service_ka: 'გაგრილებისა და შეზეთვის სერვისი', mult: 1.12 },
+  bearing_wear: { label_ka: 'საკისრის ცვეთა', service_ka: 'საკისრის შემოწმება და შეცვლა', mult: 0.94 },
+}
+
+export function demoSimulateDecisions({ device_id = 'cyclone-01', issue_type = 'jam', shift_hours_left = 4 }) {
+  const dev = DECISION_DEVICES[device_id] ?? { name_ka: device_id, short: device_id, rate: 640 }
+  const issue = ISSUE_PROFILES[issue_type] ?? ISSUE_PROFILES.jam
+  const shift = Math.max(1, Math.min(24, Math.round(Number(shift_hours_left) || 4)))
+  const throttleHours = Math.min(shift, 5)
+  const idleStart = Math.min(38.5 + shift, 65.0)
+  const round2 = v => Math.round(v * 100) / 100
+
+  const safeLoss = round2(2.0 * dev.rate * issue.mult)
+  const throttleLoss = round2(0.30 * throttleHours * dev.rate * issue.mult)
+  const ignoreLoss = round2(14.0 * dev.rate * issue.mult)
+
+  const baseBlocks = [
+    { id: 'base-1', label_ka: 'ID ვენტილატორი · საკისრის შემოწმება', start: 6.0, duration: 7.0, status: 'done', shifted: false },
+    { id: 'base-2', label_ka: 'ციკლონი #1 · წინა ცვლის პროფილაქტიკა', start: 18.0, duration: 8.0, status: 'done', shifted: false },
+    { id: 'base-3', label_ka: 'კომპრესორი · ფილტრის შეცვლა', start: 56.0, duration: 4.0, status: 'planned', shifted: false },
   ]
-  const [, model = 'Monitor', defaults, summary] = profiles.find(([match]) => match.test(prompt)) ?? []
-  const selected = new Set(defaults)
-  for (const [key, component] of Object.entries(components)) {
-    if (component.match.test(prompt)) selected.add(key)
-  }
-  const parts = Array.from(selected.size ? selected : ['vibration', 'temperature'], key => components[key])
-  const large = parts.length > 3
+
   return {
-    device_name_ka: `TaktiQ ${model} v1`,
-    summary_ka: summary ?? 'მოდული სენსორების მონაცემებს ყოველ ორ წამში აგზავნის და ზღვრის გადაჭარბებისას ადგილზე რთავს განგაშს.',
-    sensors: parts.map(({ name, purpose_ka, price_gel }) => ({ name, purpose_ka, price_gel })),
-    mcu: 'ESP32-WROOM',
-    enclosure: {
-      material: 'PETG (მტვრისგან დამცავი შუასადებით)',
-      dimensions_mm: large ? '110x70x45' : '85x55x35',
-      formwright_url: (import.meta.env.VITE_FORMWRIGHT_URL || 'http://localhost:5400/').replace(/\/+$/, '') + '/?' + new URLSearchParams({ device: prompt, lang: 'en' }),
-    },
-    trigger_rules_ka: parts.map(part => part.rule),
-    estimated_total_gel: parts.reduce((total, part) => total + part.price_gel, large ? 113 : 103),
-    delivery_hours: 48,
+    device_id,
+    device_name_ka: dev.name_ka,
+    hourly_loss_gel: dev.rate,
+    issue_type,
+    shift_hours_left: shift,
+    scenarios: [
+      {
+        id: 'safe_stop',
+        title_ka: 'დაუყოვნებლივი გაჩერება და სერვისი',
+        recommended: false,
+        risk_level: 'low',
+        deadlines_protected: false,
+        deadline_label_ka: '1 კლიენტის შეკვეთა გადაიდება 2 სთ-ით',
+        estimated_loss_gel: safeLoss,
+        savings_vs_ignore_gel: round2(ignoreLoss - safeLoss),
+        summary_ka: `2-საათიანი გეგმიური გაჩერება (${issue.service_ka}). ავარიის რისკი 0%-ია, თუმცა მიმდინარე შეკვეთა 2 საათით გადაიდება.`,
+        gantt_blocks: [
+          ...baseBlocks,
+          { id: 'act-stop', label_ka: `${dev.short}: დაუყოვნებლივი გაჩერება (2 სთ)`, start: 38.5, duration: 2.0, status: 'active', shifted: true },
+          { id: 'act-order-delay', label_ka: 'კლიენტის შეკვეთა #412 (+2 სთ გადადება)', start: 40.5, duration: 6.0, status: 'late', shifted: true },
+          { id: 'act-resume', label_ka: `${dev.short}: სტანდარტულ რეჟიმში მუშაობა`, start: 46.5, duration: 7.5, status: 'planned', shifted: false },
+        ],
+      },
+      {
+        id: 'smart_throttle',
+        title_ka: 'ჭკვიანი დატვირთვის შემცირება — რეკომენდებული',
+        recommended: true,
+        risk_level: 'low',
+        deadlines_protected: true,
+        deadline_label_ka: 'ვადები დაცულია',
+        estimated_loss_gel: throttleLoss,
+        savings_vs_ignore_gel: round2(ignoreLoss - throttleLoss),
+        summary_ka: `დანადგარი იმუშავებს 70% დატვირთვით მომდევნო თავისუფალ ფანჯრამდე (${shift} სთ). ყველა შეკვეთა დროულად ჩაბარდება, სერვისი კი გადავა თავისუფალ ინტერვალში.`,
+        gantt_blocks: [
+          ...baseBlocks,
+          { id: 'act-throttle', label_ka: `${dev.short}: 70% დატვირთვით უსაფრთხო მუშაობა`, start: 38.5, duration: shift, status: 'active', shifted: true },
+          { id: 'act-order-ok', label_ka: 'კლიენტის შეკვეთა #412 (ვადაში ჩაბარება)', start: 38.5, duration: Math.min(shift, 5.0), status: 'planned', shifted: false },
+          { id: 'act-idle-svc', label_ka: `${dev.short}: ${issue.service_ka} (თავისუფალ ფანჯარაში)`, start: idleStart, duration: 2.5, status: 'shifted', shifted: true },
+        ],
+      },
+      {
+        id: 'ignore_risk',
+        title_ka: 'გაგრძელება რეაგირების გარეშე',
+        recommended: false,
+        risk_level: 'high',
+        deadlines_protected: false,
+        deadline_label_ka: '3 შეკვეთის ჩაშლის რისკი (12 სთ გაჩერება)',
+        estimated_loss_gel: ignoreLoss,
+        savings_vs_ignore_gel: 0.0,
+        summary_ka: `კატასტროფული დაზიანების მაღალი რისკი (${issue.label_ka}). მოსალოდნელია 12-საათიანი ავარიული გაჩერება და ~7-ჯერ მეტი საგანგებო ზარალი.`,
+        gantt_blocks: [
+          ...baseBlocks,
+          { id: 'act-risk-run', label_ka: `${dev.short}: სრული დატვირთვა (რისკის ზონა)`, start: 38.5, duration: 2.5, status: 'late', shifted: false },
+          { id: 'act-crash', label_ka: `${dev.short}: 12 სთ ავარიული გაჩერება (${issue.label_ka})`, start: 41.0, duration: 12.0, status: 'emergency', shifted: true },
+          { id: 'act-missed', label_ka: '3 შეკვეთის გადადება და აღდგენა', start: 53.0, duration: 10.0, status: 'late', shifted: true },
+        ],
+      },
+    ],
   }
 }
 
 export function demoAnalytics(question, dashboard) {
   const { devices, kpis, recent_alerts } = dashboard
   const critical = devices.filter(device => device.status === 'critical')
+  if (/რისკ|ყველაზე დიდ რისკ/i.test(question)) {
+    const risky = critical[0] || devices.find(device => device.status === 'warning') || devices[0]
+    return {
+      answer_ka: critical.length
+        ? `დღეს ყველაზე დიდ რისკშია ${critical.map(device => device.name_ka).join(', ')} — დაფიქსირებულია კრიტიკული გადახრა (ვიბრაცია ${risky.vibration} g, ხმაური ${risky.sound_db} დბ).`
+        : `ბოლო 7 დღისა და მიმდინარე ტელემეტრიის მიხედვით ყველაზე მაღალი რისკი აქვს მოწყობილობას ${cyclone} (640 ₾/სთ გაჩერების ზარალი და განმეორებადი გაჭედვის სიგნალები).`,
+      highlights: [
+        `პრიორიტეტი #1 — ${risky.name_ka}`,
+        `მიმდინარე მაჩვენებლები — ${risky.vibration} g · ${risky.sound_db} დბ · ${risky.temperature} °C`,
+        `დღევანდელი განგაშები — ${kpis.alerts_today}`,
+      ],
+      recommendation_ka: 'ჩაატარეთ ცოცხალი აკუსტიკური სკანირება საიმედოობის ხედში და გადაამოწმეთ What-If გადაწყვეტილების სიმულატორით ოპტიმალური გაჩერების ფანჯარა.',
+    }
+  }
+  if (/შევამცირ|ფინანსურ.*ზარალ|ზარალ.*შემცირ/i.test(question)) {
+    return {
+      answer_ka: `გაჩერების ფინანსური ზარალის შემცირება ყველაზე ეფექტიანია ${cyclone}-ზე (640 ₾/სთ). ავარიული 12-საათიანი გაჩერების ნაცვლად 70%-იან რეჟიმზე გადაყვანა და სერვისის თავისუფალ ფანჯარაში გადატანა ზარალს ~85%-ით ამცირებს.`,
+      highlights: [
+        'ციკლონი #1 — 640 ₾/სთ (ყველაზე მაღალი ტარიფი)',
+        'ჭკვიანი დატვირთვის შემცირება — ვადები დაცულია',
+        `ბოლო 7 დღის ზარალი — ${kpis.estimated_loss_gel.toLocaleString('ka-GE')} ₾`,
+      ],
+      recommendation_ka: 'გახსენით მექანიკოსის ხედში What-If გადაწყვეტილების სიმულატორი, შეადარეთ 3 სცენარი და დაამტკიცეთ თავისუფალ ფანჯარაში დაგეგმილი სერვისი.',
+    }
+  }
   if (/განგაშ|გაფრთხილებ|ანომალი|მდგომარეობ|კრიტიკულ|გაჭედ|alert/i.test(question)) {
     return {
       answer_ka: critical.length
@@ -161,7 +277,7 @@ export function demoAnalytics(question, dashboard) {
   }
   if (/ვიბრაცი|ტემპერატურ|ხმაურ|გადახურ|გაზომვ|სენსორ/i.test(question)) {
     return {
-      answer_ka: 'ბოლო გაზომვების მიხედვით სენსორებზე ასეთი მაჩვენებლები დაფიქსირდა.',
+      answer_ka: 'ბოლო გაზომვების მიხედვით დანადგარებზე ასეთი მაჩვენებლები დაფიქსირდა.',
       highlights: devices.map(device => `${device.name_ka} — ${device.vibration} g · ${device.sound_db} დბ · ${device.temperature} °C`),
       recommendation_ka: 'შეადარეთ მაჩვენებლები იმავე დანადგარის მონაცემებს ნორმალური დატვირთვისას.',
     }
