@@ -148,8 +148,6 @@ h2 { max-width: 780px; font-size: clamp(30px, 3vw, 42px); line-height: 1.2; font
 .metric[data-zone="pump"] { --z: #4fbf8a; }
 .metric[data-zone="motor"] { --z: #5b9bf0; }
 .metric[data-zone="cabinet"] { --z: #f08a4b; }
-.m-dot { position: absolute; top: -8px; left: 50%; width: 13px; height: 13px; margin-left: -6.5px; border-radius: 50%; background: var(--z); box-shadow: 0 0 0 4px color-mix(in srgb, var(--z) 25%, transparent); }
-.m-dot::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--z); animation: ping 2s var(--ease) infinite; }
 .metric small { font-size: 13px; color: var(--text-3); }
 .metric strong { display: block; margin-top: 2px; font-size: 30px; font-weight: 700; line-height: 1.2; }
 .metric .v { font-size: 13px; color: var(--text-2); }
@@ -175,11 +173,20 @@ h2 { max-width: 780px; font-size: clamp(30px, 3vw, 42px); line-height: 1.2; font
 .marquee { position: relative; }
 .flow path { fill: none; stroke: currentColor; stroke-linecap: round; }
 .flow .base { stroke-width: 1.5; opacity: .45; }
+.flow .end { fill: currentColor; }
+/* Hub to dashboard: 2px wider than the sensor lines, with longer, faster pulses and a pinging end */
+.flow .out .base { stroke-width: 3.5; opacity: .35; }
+.flow .out .pulse { stroke-width: 4.5; stroke-dasharray: 16 24; filter: drop-shadow(0 0 6px currentColor); animation: flow-out .7s linear infinite; }
+.flow .ring { fill: none; stroke: currentColor; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: ping 1.6s var(--ease) infinite; }
+@keyframes flow-out { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
+/* room for the Hub and its line, where the lines are drawn */
+@media (min-width: 861px) { .how { padding-top: 210px; } }
+.flow-hub { position: absolute; z-index: 6; width: auto; pointer-events: none; filter: drop-shadow(0 10px 14px #0f172a33); }
 .flow .pulse { stroke-width: 2.5; stroke-dasharray: 4 46; filter: drop-shadow(0 0 4px currentColor); animation: flow 2.2s linear infinite; }
 .flow g:nth-child(2) .pulse { animation-delay: -.7s; }
 .flow g:nth-child(3) .pulse { animation-delay: -1.4s; }
 @keyframes flow { from { stroke-dashoffset: 50; } to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) { .flow .pulse { display: none; } }
+@media (prefers-reduced-motion: reduce) { .flow .pulse, .flow .ring { display: none; } }
 @media (max-width: 560px) { .dash-metrics { grid-template-columns: minmax(0, 1fr); } .dash-body { padding: 18px 14px 14px; } }
 @media (max-width: 860px) {
   .how-in, .dash-row { grid-template-columns: minmax(0, 1fr); gap: 32px; }
@@ -405,9 +412,9 @@ footer { padding: 56px 0 32px; background: var(--bg-2); border-top: 1px solid va
       <div class="dash-bar" aria-hidden="true"><i></i><i></i><i></i><span class="dash-live"><i></i>პირდაპირ</span></div>
       <div class="dash-body">
         <div class="dash-metrics">
-          <div class="metric" data-zone="pump"><span class="m-dot" aria-hidden="true"></span><small>მექანიკა</small><strong class="num warn">74%</strong><span class="v">საკისარი · 3,1 g</span></div>
-          <div class="metric" data-zone="motor"><span class="m-dot" aria-hidden="true"></span><small>ძრავა</small><strong class="num ok">91%</strong><span class="v">გარსი · 64 °C</span></div>
-          <div class="metric" data-zone="cabinet"><span class="m-dot" aria-hidden="true"></span><small>ელექტროობა</small><strong class="num ok">87%</strong><span class="v">დენი · 41 A, მუშაობს</span></div>
+          <div class="metric" data-zone="pump"><small>მექანიკა</small><strong class="num warn">74%</strong><span class="v">საკისარი · 3,1 g</span></div>
+          <div class="metric" data-zone="motor"><small>ძრავა</small><strong class="num ok">91%</strong><span class="v">გარსი · 64 °C</span></div>
+          <div class="metric" data-zone="cabinet"><small>ელექტროობა</small><strong class="num ok">87%</strong><span class="v">დენი · 41 A, მუშაობს</span></div>
         </div>
         <div class="dash-title"><strong>ტუმბოს ხაზი #2</strong><span class="badge">ყურადღება · ჯანმრთელობა 72</span></div>
         <div class="dash-row">
@@ -578,6 +585,7 @@ footer { padding: 56px 0 32px; background: var(--bg-2); border-top: 1px solid va
 </footer>
 
 <svg class="flow" aria-hidden="true"></svg>
+<img class="flow-hub" src="img/devices/taktiq-hub.svg" alt="TaktiQ Hub: აგროვებს სენსორების მონაცემებს და აგზავნის დაფაზე" hidden>
 <script>const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
 
 
@@ -663,48 +671,78 @@ document.querySelectorAll('.cov-filter button').forEach(chip => chip.addEventLis
   });
 })();
 
-// How it works: lines from the hero machine's sensor dots down to the matching dashboard tiles.
+// How it works: lines from the hero machine's sensor dots into the TaktiQ Hub, and one line from the Hub to the dashboard.
 // Positions come from the live layout, so they are redrawn whenever the page reflows.
 (() => {
   const svg = document.querySelector('.flow');
+  const hub = document.querySelector('.flow-hub');
   const how = document.querySelector('#how');
-  if (!svg || !how) return;
+  if (!svg || !hub || !how) return;
   const NS = 'http://www.w3.org/2000/svg';
-  const colors = { pump: '#4fbf8a', motor: '#5b9bf0', cabinet: '#f08a4b' };
-  const lines = Object.entries(colors).map(([zone, color]) => {
+  const HUB_H = 124, HUB_RATIO = 80.66 / 147.19, r = 16;
+  const make = (color, end) => {
     const g = document.createElementNS(NS, 'g');
     g.style.color = color;
     const paths = ['base', 'pulse'].map(cls => {
       const path = document.createElementNS(NS, 'path');
       path.setAttribute('class', cls);
-      path.setAttribute('pathLength', '100');
+      // sensor lines pulse in steps of their length; the Hub line in fixed pixels, whatever its route
+      if (!end) path.setAttribute('pathLength', '100');
       return g.appendChild(path);
     });
+    const dots = end ? ['end', 'ring'].map(cls => {
+      const dot = g.appendChild(document.createElementNS(NS, 'circle'));
+      dot.setAttribute('class', cls);
+      dot.setAttribute('r', '5');
+      return dot;
+    }) : [];
+    if (end) g.classList.add('out');
     svg.appendChild(g);
-    return { zone, paths };
-  });
+    return { paths, dots, set: d => paths.forEach(path => path.setAttribute('d', d)) };
+  };
+  const colors = { pump: '#4fbf8a', motor: '#5b9bf0', cabinet: '#f08a4b' };
+  const lines = Object.entries(colors).map(([zone, color]) => ({ zone, ...make(color) }));
+  const out = make('#ff853e', true);
   const point = el => {
     const r = el?.getBoundingClientRect();
     return r && r.width ? { x: r.left + r.width / 2 + scrollX, y: r.top + r.height / 2 + scrollY } : null;
   };
+  // vertical drop, one rounded turn, then straight into the port
+  const elbow = (from, to) => {
+    const dx = to.x - from.x, turn = Math.min(r, Math.abs(dx));
+    return `M${from.x} ${from.y}V${to.y - turn}Q${from.x} ${to.y} ${from.x + Math.sign(dx) * turn} ${to.y}H${to.x}`;
+  };
   function draw() {
-    const ends = lines.map(line => ({ line,
-      from: point(document.querySelector(`.probe[data-zone="${line.zone}"] .dot`)),
-      to: point(how.querySelector(`.metric[data-zone="${line.zone}"] .m-dot`)) }));
+    const live = point(how.querySelector('.dash-live i'));
+    const dash = how.querySelector('.dash')?.getBoundingClientRect();
+    const ends = lines.map(line => ({ line, from: point(document.querySelector(`.probe[data-zone="${line.zone}"] .dot`)) }));
     // the hero sensor dots are hidden on small screens; the dashboard then stands alone
-    if (ends.some(end => !end.from || !end.to)) { svg.style.display = 'none'; return; }
+    if (!live || !dash || ends.some(end => !end.from)) { svg.style.display = 'none'; hub.hidden = true; return; }
     svg.style.display = '';
+    hub.hidden = false;
     const box = how.getBoundingClientRect();
     svg.setAttribute('width', document.documentElement.clientWidth);
     svg.setAttribute('height', Math.ceil(box.bottom + scrollY));
-    // leftmost sensor turns highest, so the three lines nest without crossing
-    ends.sort((a, b) => a.from.x - b.from.x).forEach(({ line, from, to }, i) => {
-      const r = 16, turn = box.top + scrollY + 30 + i * 22, dir = Math.sign(to.x - from.x);
-      const d = Math.abs(to.x - from.x) < 2 * r
-        ? `M${from.x} ${from.y + 10}V${to.y}`
-        : `M${from.x} ${from.y + 10}V${turn - r}Q${from.x} ${turn} ${from.x + dir * r} ${turn}H${to.x - dir * r}Q${to.x} ${turn} ${to.x} ${turn + r}V${to.y}`;
-      line.paths.forEach(path => path.setAttribute('d', d));
-    });
+    // the Hub sits on the strip's lower edge, over the dashboard's "live" light
+    const h = HUB_H, w = h * HUB_RATIO, top = box.top + scrollY - 8, left = live.x - w / 2;
+    Object.assign(hub.style, { left: left + 'px', top: top + 'px', height: h + 'px' });
+    // each side's lines plug in from the nearest one down, so they nest without crossing
+    for (const side of [-1, 1]) {
+      ends.filter(({ from }) => Math.sign(from.x - live.x) === side && Math.abs(from.x - live.x) >= w / 2)
+        .sort((a, b) => Math.abs(a.from.x - live.x) - Math.abs(b.from.x - live.x))
+        .forEach(({ line, from }, k) => line.set(elbow({ x: from.x, y: from.y + 10 },
+          { x: live.x + side * (w / 2 - 3), y: top + h * (0.5 + 0.17 * k) })));
+    }
+    // a sensor right above the Hub drops straight onto its lid
+    ends.filter(({ from }) => Math.abs(from.x - live.x) < w / 2)
+      .forEach(({ line, from }) => line.set(`M${from.x} ${from.y + 10}V${top + h * 0.3}`));
+    // Hub to dashboard: down, across to the window's middle, down onto its top edge
+    const dashTop = dash.top + scrollY, start = top + h - 4, mid = dash.left + scrollX + dash.width / 2;
+    const turn = (start + dashTop) / 2, dir = Math.sign(mid - live.x);
+    out.set(Math.abs(mid - live.x) < 2 * r
+      ? `M${live.x} ${start}V${dashTop}`
+      : `M${live.x} ${start}V${turn - r}Q${live.x} ${turn} ${live.x + dir * r} ${turn}H${mid - dir * r}Q${mid} ${turn} ${mid} ${turn + r}V${dashTop}`);
+    out.dots.forEach(dot => { dot.setAttribute('cx', mid); dot.setAttribute('cy', dashTop); });
   }
   let frame = 0;
   const redraw = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(draw); };
