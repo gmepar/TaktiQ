@@ -99,9 +99,14 @@ Response JSON: { "status": "simulated", "alert": true }
 One device's readings for one day, newest first (Devices page). `date` is optional: without it the latest day with readings is returned. Unknown device → 404, malformed date → 422.
 Response JSON:
 {
-  "device": { "id": "cyclone-01", "name_ka": "ციკლონი #1 (ცემენტის ხაზი)" },
+  "device": { "id": "cyclone-01", "name_ka": "ციკლონი #1 (ცემენტის ხაზი)", "hourly_loss_gel": 640 },
   "date": "2026-12-13",
   "days": ["2026-12-13", "2026-12-12"],
+  "limits": {
+    "vibration": { "warning": 4.5, "critical": 6.5 },
+    "sound_db": { "warning": null, "critical": 85 },
+    "temperature": { "warning": 70, "critical": 80 }
+  },
   "entries": [
     { "time": "14:05:00", "vibration": 6.8, "sound_db": 87.1, "temperature": 71.2,
       "severity": "critical", "message_ka": "კრიტიკული განგაში მოწყობილობაზე „...“ — ..." }
@@ -110,4 +115,15 @@ Response JSON:
     { "started_at": "2026-12-10T08:40:00", "ended_at": "2026-12-10T11:10:00", "reason_ka": "..." }
   ]
 }
-`message_ka` is null for normal readings.
+`message_ka` is null for normal readings. `limits` are the alert thresholds: a reading above `warning` or `critical` gets that severity. `hourly_loss_gel` is what an hour of downtime costs.
+
+### 7. GET /api/devices/{device_id}/history?start=YYYY-MM-DD&end=YYYY-MM-DD
+Average readings over a date range, oldest first (the Devices page chart). `start` and `end` are inclusive and optional: a missing one means the first or last day with readings, so no parameters returns all data. Ranges of up to 14 days are averaged per hour (`time` is `YYYY-MM-DDTHH`), longer ones per day (`time` is `YYYY-MM-DD`). Unknown device → 404, malformed date or start after end → 422.
+Response JSON:
+{
+  "device": { "id": "cyclone-01", "name_ka": "ციკლონი #1 (ცემენტის ხაზი)", "hourly_loss_gel": 640 },
+  "start": "2026-12-07",
+  "end": "2026-12-13",
+  "bucket": "hour",
+  "points": [ { "time": "2026-12-07T14", "vibration": 2.41, "sound_db": 71.3, "temperature": 58.2 } ]
+}

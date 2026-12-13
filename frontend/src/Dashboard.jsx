@@ -71,21 +71,26 @@ export function Status({ status }) {
   return <span className={'status ' + status}><span className="dot"/>{names[status]}</span>
 }
 
-// With onOpen the whole card is one click target (the title button stretches over it).
-export function Device({ device, onOpen }) {
+// The device's picture: a drawing from the equipment sheet, a 3D render, or an icon badge
+export function DevicePicture({ device }) {
   const art = images[device.id]
   const renderSrc = renderImages[device.id]
   const Icon = deviceIcons[device.id] || Cpu
+  return art
+    ? <div className={'machine ' + art} aria-hidden="true"/>
+    : renderSrc
+    ? <img className="machine machine-render" src={renderSrc} alt="" aria-hidden="true" loading="lazy"/>
+    : <div className="machine-badge" aria-hidden="true"><Icon size={34}/></div>
+}
+
+// With onOpen the whole card is one click target (the title button stretches over it).
+export function Device({ device, onOpen }) {
   const name = deviceName(device.name_ka)
   return <article className={'surface device ' + device.status + (onOpen ? ' openable' : '')}>
     <h3 title={device.name_ka}>{onOpen ? <button className="device-open" onClick={onOpen}>{name}</button> : name}</h3>
     <Status status={device.status}/>
     <div className="device-details flex items-center">
-      {art
-        ? <div className={'machine ' + art} aria-hidden="true"/>
-        : renderSrc
-        ? <img className="machine machine-render" src={renderSrc} alt="" aria-hidden="true" loading="lazy"/>
-        : <div className="machine-badge" aria-hidden="true"><Icon size={34}/></div>}
+      <DevicePicture device={device}/>
       <div className="measures">
         <span title="ვიბრაცია"><Waves/>{device.vibration} g</span>
         <span title="ხმაური"><AudioLines/>{device.sound_db} დბ</span>

@@ -59,7 +59,7 @@ def _statistics(question):
         ]
         devices = selected or devices
         device_ids = tuple(device["id"] for device in devices)
-        placeholders = ", ".join("?" for _ in device_ids) or "NULL"
+        placeholders = ", ".join("%s" for _ in device_ids) or "NULL"
         reading_end = end + timedelta(seconds=1) if end == now else end
         reading_params = (stamp(start), stamp(reading_end), *device_ids)
         # Scale each sample before summing to keep large finite readings from overflowing the mean.
@@ -73,7 +73,7 @@ def _statistics(question):
                         PARTITION BY device_id ORDER BY timestamp DESC, id DESC
                     ) AS newest
                     FROM telemetry
-                    WHERE timestamp >= ? AND timestamp < ? AND device_id IN ({placeholders})
+                    WHERE timestamp >= %s AND timestamp < %s AND device_id IN ({placeholders})
                 )
                 SELECT device_id, COUNT(*) AS sample_count,
                     SUM(vibration / samples) AS avg_vibration, MAX(vibration) AS max_vibration,
@@ -93,9 +93,10 @@ def _statistics(question):
             for row in connection.execute(
                 f"""
                 SELECT device_id, COUNT(*) AS total,
-                    SUM(severity = 'critical') AS critical, SUM(severity = 'warning') AS warning
+                    COUNT(*) FILTER (WHERE severity = 'critical') AS critical,
+                    COUNT(*) FILTER (WHERE severity = 'warning') AS warning
                 FROM alerts
-                WHERE timestamp >= ? AND timestamp < ? AND device_id IN ({placeholders})
+                WHERE timestamp >= %s AND timestamp < %s AND device_id IN ({placeholders})
                 GROUP BY device_id
                 """,
                 reading_params,
@@ -106,7 +107,7 @@ def _statistics(question):
                 f"""
                 SELECT alerts.device_id, devices.name_ka, timestamp, severity, message_ka
                 FROM alerts JOIN devices ON devices.id = alerts.device_id
-                WHERE timestamp >= ? AND timestamp < ? AND alerts.device_id IN ({placeholders})
+                WHERE timestamp >= %s AND timestamp < %s AND alerts.device_id IN ({placeholders})
                 ORDER BY timestamp DESC, alerts.id DESC LIMIT 5
                 """,
                 reading_params,
@@ -116,9 +117,11 @@ def _statistics(question):
             dict(row) for row in connection.execute(
                 f"""
                 SELECT device_id, reason_ka, COUNT(*) AS event_count,
-                    SUM(unixepoch(MIN(ended_at, ?)) - unixepoch(MAX(started_at, ?))) AS seconds
+                    SUM(EXTRACT(EPOCH FROM
+                        LEAST(ended_at, %s)::timestamp - GREATEST(started_at, %s)::timestamp
+                    ))::float8 AS seconds
                 FROM downtime_events
-                WHERE ended_at > ? AND started_at < ? AND device_id IN ({placeholders})
+                WHERE ended_at > %s AND started_at < %s AND device_id IN ({placeholders})
                 GROUP BY device_id, reason_ka
                 ORDER BY seconds DESC, reason_ka
                 """,
@@ -377,7 +380,7 @@ def simulate_decisions(
 ) -> DecisionSimulateResponse:
     with database() as connection:
         row = connection.execute(
-            "SELECT id, name_ka, hourly_loss_gel FROM devices WHERE id = ?",
+            "SELECT id, name_ka, hourly_loss_gel FROM devices WHERE id = %s",
             (device_id,),
         ).fetchone()
 

@@ -10,7 +10,14 @@ from fastapi.responses import JSONResponse
 
 from .analytics import chat, simulate_decisions
 from .builder import generate
-from .database import get_dashboard, get_device_log, init_db, record_telemetry, simulate_anomaly
+from .database import (
+    get_dashboard,
+    get_device_history,
+    get_device_log,
+    init_db,
+    record_telemetry,
+    simulate_anomaly,
+)
 from .schemas import (
     AnalyticsRequest,
     AnalyticsResponse,
@@ -19,6 +26,7 @@ from .schemas import (
     DashboardResponse,
     DecisionSimulateRequest,
     DecisionSimulateResponse,
+    DeviceHistoryResponse,
     DeviceLogResponse,
     SimulationRequest,
     SimulationResponse,
@@ -71,6 +79,18 @@ def device_log(device_id: str, date: date | None = None):
     if log is None:
         raise HTTPException(status_code=404, detail="device not found")
     return log
+
+
+@app.get("/api/devices/{device_id}/history", response_model=DeviceHistoryResponse)
+def device_history(device_id: str, start: date | None = None, end: date | None = None):
+    if start and end and start > end:
+        raise HTTPException(status_code=422, detail="start is after end")
+    history = get_device_history(
+        device_id, start.isoformat() if start else None, end.isoformat() if end else None
+    )
+    if history is None:
+        raise HTTPException(status_code=404, detail="device not found")
+    return history
 
 
 @app.post("/api/builder/generate", response_model=BuilderResponse)

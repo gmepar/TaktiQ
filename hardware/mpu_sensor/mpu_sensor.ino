@@ -9,6 +9,7 @@
 
 #include <WiFi.h>
 #include <HTTPClient.h>
+#include <WiFiClientSecure.h>
 #include <WebServer.h>
 #include <ESPmDNS.h>
 #include <Wire.h>
@@ -27,6 +28,7 @@ const char* AP_PASS   = "mpu-sensor";   // hotspot password (8+ chars) - change 
 // The laptop running the TaktiQ backend (port 8000), on the same WiFi as this sensor:
 // its mDNS name ("<LocalHostName>.local"; on a Mac: scutil --get LocalHostName) or its IP.
 // The name survives a new phone-hotspot IP; the IP is the fallback if mDNS is blocked.
+// Or the hosted dashboard as a full URL, no trailing slash: "https://taktiq-nu.vercel.app".
 // Empty: no pushing, only the local API above.
 const char* TAKTIQ_HOST = "";
 const uint16_t TAKTIQ_PORT = 8000;
@@ -271,6 +273,7 @@ IPAddress taktiqIp;
 
 String taktiqUrl() {
   String host = TAKTIQ_HOST;
+  if (host.startsWith("https://")) return host + "/api/telemetry";
   if (host.endsWith(".local")) {
     if (taktiqIp == IPAddress()) taktiqIp = MDNS.queryHost(host.substring(0, host.length() - 6), 1500);
     if (taktiqIp == IPAddress()) {
@@ -283,6 +286,9 @@ String taktiqUrl() {
 }
 
 void pushTask(void*) {
+  // Hosted dashboard is HTTPS-only. Demo shortcut: no certificate check; pin a root CA before real use.
+  static WiFiClientSecure tls;
+  tls.setInsecure();
   for (;;) {
     vTaskDelay(pdMS_TO_TICKS(PUSH_MS));
     if (WiFi.getMode() != WIFI_STA || WiFi.status() != WL_CONNECTED || !sensorOk || calLeft > 0) continue;
@@ -297,9 +303,11 @@ void pushTask(void*) {
              "{\"device_id\":\"%s\",\"vibration\":%.3f,\"sound_db\":0,\"temperature\":%.2f}",
              DEVICE_ID, peak, tempC);
     HTTPClient http;
-    http.setConnectTimeout(800);
-    http.setTimeout(1500);
-    if (!http.begin(url)) continue;
+    bool secure = url.startsWith("https://");
+    // A TLS handshake to the cloud takes ~1 s; a LAN laptop answers in milliseconds.
+    http.setConnectTimeout(secure ? 5000 : 800);
+    http.setTimeout(secure ? 5000 : 1500);
+    if (!(secure ? http.begin(tls, url) : http.begin(url))) continue;
     http.addHeader("Content-Type", "application/json");
     int code = http.POST(body);
     Serial.printf("TaktiQ %d %s\n", code, body);

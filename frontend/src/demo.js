@@ -13,13 +13,20 @@ const extruder = 'კაბელის ექსტრუდერი #4 (ი�
 const compressor = 'ჰაერის კომპრესორი #5 (ცენტრალური სისტემა)'
 const kilnFan = 'ღუმელის ვენტილატორი #6 (ID Fan)'
 
+// Same alert limits as the backend (LIMITS in database.py)
+const DEMO_LIMITS = {
+  vibration: { warning: 4.5, critical: 6.5 },
+  sound_db: { warning: null, critical: 85 },
+  temperature: { warning: 70, critical: 80 },
+}
+
 const DEMO_BASELINES = {
-  'cyclone-01': { name_ka: cyclone, vibration: 2.4, sound_db: 71, temperature: 58 },
-  'reducer-02': { name_ka: reducer, vibration: 2.8, sound_db: 73, temperature: 61 },
-  'packaging-03': { name_ka: packaging, vibration: 1.6, sound_db: 65, temperature: 49 },
-  'extruder-04': { name_ka: extruder, vibration: 2.6, sound_db: 74, temperature: 68 },
-  'compressor-05': { name_ka: compressor, vibration: 2.1, sound_db: 76.5, temperature: 62 },
-  'kiln-fan-06': { name_ka: kilnFan, vibration: 3.1, sound_db: 79, temperature: 64 },
+  'cyclone-01': { name_ka: cyclone, vibration: 2.4, sound_db: 71, temperature: 58, hourly_loss_gel: 640 },
+  'reducer-02': { name_ka: reducer, vibration: 2.8, sound_db: 73, temperature: 61, hourly_loss_gel: 420 },
+  'packaging-03': { name_ka: packaging, vibration: 1.6, sound_db: 65, temperature: 49, hourly_loss_gel: 290 },
+  'extruder-04': { name_ka: extruder, vibration: 2.6, sound_db: 74, temperature: 68, hourly_loss_gel: 510 },
+  'compressor-05': { name_ka: compressor, vibration: 2.1, sound_db: 76.5, temperature: 62, hourly_loss_gel: 380 },
+  'kiln-fan-06': { name_ka: kilnFan, vibration: 3.1, sound_db: 79, temperature: 64, hourly_loss_gel: 720 },
 }
 
 // Same downtime hours and GEL rates as the seeded weekly report across all 6 devices.
@@ -68,6 +75,10 @@ export function createDemoDashboard() {
 
 // Offline stand-in for GET /api/devices/{id}/log: hourly readings around the device's
 // current values for the last 7 days, with the same thresholds as the backend.
+const demoDevice = device => ({
+  id: device.id, name_ka: device.name_ka, hourly_loss_gel: DEMO_BASELINES[device.id]?.hourly_loss_gel ?? 0,
+})
+
 export function demoDeviceLog(device, date) {
   const now = Date.now()
   const days = Array.from({ length: 7 }, (_, index) => localTime(now - index * 86400000).slice(0, 10))
@@ -84,14 +95,31 @@ export function demoDeviceLog(device, date) {
     const vibration = +(spike ? 5.2 : device.vibration + noise(0.4)).toFixed(2)
     const sound_db = +(device.sound_db + noise(2.5)).toFixed(1)
     const temperature = +(device.temperature + noise(2.5)).toFixed(1)
-    const severity = vibration > 6.5 || sound_db > 85 || temperature > 80 ? 'critical'
-      : vibration > 4.5 || temperature > 70 ? 'warning' : 'normal'
+    const readings = { vibration, sound_db, temperature }
+    const above = level => Object.entries(DEMO_LIMITS).some(([key, limit]) => limit[level] !== null && readings[key] > limit[level])
+    const severity = above('critical') ? 'critical' : above('warning') ? 'warning' : 'normal'
     entries.push({
       time: String(hour).padStart(2, '0') + ':00:00', vibration, sound_db, temperature, severity,
       message_ka: severity === 'normal' ? null : `გაფრთხილება მოწყობილობაზე „${device.name_ka}“ — ვიბრაცია ${vibration} g.`,
     })
   }
-  return { device: { id: device.id, name_ka: device.name_ka }, date: day, days, entries, downtime: [] }
+  return { device: demoDevice(device), date: day, days, limits: DEMO_LIMITS, entries, downtime: [] }
+}
+// Same buckets as the backend: hourly averages up to 14 days, daily beyond that
+export function demoDeviceHistory(device, range) {
+  const { days } = demoDeviceLog(device, null)
+  const start = range?.start || days.at(-1)
+  const end = range?.end || days[0]
+  const span = (Date.parse(end) - Date.parse(start)) / 86400000 + 1
+  const bucket = span <= 14 ? 'hour' : 'day'
+  const points = days.filter(day => day >= start && day <= end).reverse().flatMap(day => {
+    const hours = demoDeviceLog(device, day).entries.reverse()
+      .map(entry => ({ ...entry, time: day + 'T' + entry.time.slice(0, 2) }))
+    if (bucket === 'hour') return hours.map(({ time, vibration, sound_db, temperature }) => ({ time, vibration, sound_db, temperature }))
+    const mean = (key, digits) => +(hours.reduce((total, entry) => total + entry[key], 0) / hours.length).toFixed(digits)
+    return [{ time: day, vibration: mean('vibration', 2), sound_db: mean('sound_db', 1), temperature: mean('temperature', 1) }]
+  })
+  return { device: demoDevice(device), start, end, bucket, points }
 }
 
 export function simulateDemo(dashboard, type, deviceId = 'cyclone-01') {
