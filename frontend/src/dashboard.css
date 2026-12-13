@@ -112,6 +112,13 @@
 .machine.cyclone { background-position: left center; clip-path: inset(0 6% 0 0); margin-left: -4%; }
 .machine.reducer { background-size: 278% 93%; background-position: 49% center; clip-path: inset(0 0 0 1%); }
 .machine.packaging { background-position: right center; clip-path: inset(0 0 0 3%); }
+img.machine-render {
+  background: none;
+  object-fit: contain;
+  object-position: center;
+  user-select: none;
+  pointer-events: none;
+}
 svg.machine { color: var(--muted); background: none; height: 55px; }
 .machine-badge {
   width: 44%;

@@ -40,6 +40,11 @@ function RoleTabs({ role, open }) {
 }
 const names = { normal: 'ნორმაშია', warning: 'გაფრთხილება', critical: 'კრიტიკული' }
 const images = { 'cyclone-01': 'cyclone', 'reducer-02': 'reducer', 'packaging-03': 'packaging' }
+const renderImages = {
+  'extruder-04': '/showcase/img/extruder-04.png',
+  'compressor-05': '/showcase/img/compressor-05.png',
+  'kiln-fan-06': '/showcase/img/kiln-fan-06.png',
+}
 const deviceIcons = { 'extruder-04': Cable, 'compressor-05': Wind, 'kiln-fan-06': Fan }
 
 function KPIs({ kpis }) {
@@ -69,13 +74,18 @@ export function Status({ status }) {
 // With onOpen the whole card is one click target (the title button stretches over it).
 export function Device({ device, onOpen }) {
   const art = images[device.id]
+  const renderSrc = renderImages[device.id]
   const Icon = deviceIcons[device.id] || Cpu
   const name = deviceName(device.name_ka)
   return <article className={'surface device ' + device.status + (onOpen ? ' openable' : '')}>
     <h3 title={device.name_ka}>{onOpen ? <button className="device-open" onClick={onOpen}>{name}</button> : name}</h3>
     <Status status={device.status}/>
     <div className="device-details flex items-center">
-      {art ? <div className={'machine ' + art} aria-hidden="true"/> : <div className="machine-badge" aria-hidden="true"><Icon size={34}/></div>}
+      {art
+        ? <div className={'machine ' + art} aria-hidden="true"/>
+        : renderSrc
+        ? <img className="machine machine-render" src={renderSrc} alt="" aria-hidden="true" loading="lazy"/>
+        : <div className="machine-badge" aria-hidden="true"><Icon size={34}/></div>}
       <div className="measures">
         <span title="ვიბრაცია"><Waves/>{device.vibration} g</span>
         <span title="ხმაური"><AudioLines/>{device.sound_db} დბ</span>

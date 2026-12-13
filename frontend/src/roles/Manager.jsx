@@ -5,6 +5,13 @@ import { Panel, Stat, StatusTag, num } from './ui'
 
 const deviceIcons = { Motor: Cog, Power: Zap, Thermo: Thermometer, Air: Wind, Bridge: Gauge }
 const art = { 'cyclone-01': 'cyclone', 'reducer-02': 'reducer', 'packaging-03': 'packaging' }
+const renderArt = {
+  'extruder-04': '/showcase/img/extruder-04.png',
+  'compressor-05': '/showcase/img/compressor-05.png',
+  compressor: '/showcase/img/compressor-05.png',
+  'kiln-fan-06': '/showcase/img/kiln-fan-06.png',
+  'id-fan': '/showcase/img/kiln-fan-06.png',
+}
 const criticality = ['', 'მაღალი', 'საშუალო', 'დაბალი']
 
 // Live devices follow the real-time feed, so an anomaly turns their plant-map pin red too.
@@ -59,7 +66,13 @@ function AssetCard({ asset, openReliability }) {
       <span className="plain-tag">კრიტიკულობა {asset.crit}, {criticality[asset.crit]}</span>
     </div>
     <div className="asset-body">
-      <div className="asset-photo">{art[asset.id] ? <div className={'machine ' + art[asset.id]}/> : <Icon size={34}/>}</div>
+      <div className="asset-photo">
+        {art[asset.id]
+          ? <div className={'machine ' + art[asset.id]}/>
+          : renderArt[asset.id]
+          ? <img className="machine machine-render" src={renderArt[asset.id]} alt="" aria-hidden="true"/>
+          : <Icon size={34}/>}
+      </div>
       <div className="asset-info">
         <p className="asset-name">{asset.name}</p>
         <h3>{asset.part}</h3>

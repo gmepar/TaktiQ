@@ -60,7 +60,7 @@ export default function Reliability({ devices, theme, reportTelemetry, onNotify 
     <AcousticScanner theme={theme} devices={devices} reportTelemetry={reportTelemetry} onNotify={onNotify}/>
     <Panel title="დანადგარი" icon={Cog} aside="კრიტიკულობა 1, მაღალი">
       <div className="asset-body">
-        <div className="asset-photo"><Cog size={34}/></div>
+        <div className="asset-photo"><img className="machine machine-render" src="/showcase/img/kiln-fan-06.png" alt="ID ვენტილატორი"/></div>
         <div className="asset-info">
           <div className="card-tags"><StatusTag status="warning"/><span className="plain-tag">2 AI რჩევა</span></div>
           <p className="asset-name">ID ვენტილატორი · წინაგამათბობელი</p>
