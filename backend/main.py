@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .analytics import chat
+from .analytics import chat, simulate_decisions
 from .builder import generate
 from .database import get_dashboard, get_device_log, init_db, record_telemetry, simulate_anomaly
 from .schemas import (
@@ -17,6 +17,8 @@ from .schemas import (
     BuilderRequest,
     BuilderResponse,
     DashboardResponse,
+    DecisionSimulateRequest,
+    DecisionSimulateResponse,
     DeviceLogResponse,
     SimulationRequest,
     SimulationResponse,
@@ -85,3 +87,10 @@ def analytics_chat(payload: AnalyticsRequest):
 def simulate(payload: SimulationRequest):
     simulate_anomaly(payload.device_id, payload.type)
     return SimulationResponse(status="simulated", alert=True)
+
+
+@app.post("/api/decisions/simulate", response_model=DecisionSimulateResponse)
+def decisions_simulate(payload: DecisionSimulateRequest):
+    return simulate_decisions(
+        payload.device_id, payload.issue_type, payload.shift_hours_left
+    )
