@@ -12,6 +12,9 @@ TBILISI = ZoneInfo("Asia/Tbilisi")
 REPORT_PERIOD = timedelta(days=7)
 CYCLONE_ID = "cyclone-01"
 
+# Devices that register themselves on first contact: their dashboard name.
+LIVE_DEVICE_NAMES = {"esp32-mpu6050": "ESP32 + MPU6050 (ცოცხალი სენსორი)"}
+
 DEVICES = (
     (CYCLONE_ID, "ციკლონი #1 (ცემენტის ხაზი)", 640),
     ("reducer-02", "რედუქტორი #2 (წისქვილი)", 420),
@@ -155,7 +158,7 @@ def record_telemetry(
             VALUES (?, ?, 0)
             ON CONFLICT (id) DO NOTHING
             """,
-            (device_id, device_id),
+            (device_id, LIVE_DEVICE_NAMES.get(device_id, device_id)),
         )
         device = connection.execute(
             "SELECT name_ka FROM devices WHERE id = ?", (device_id,)
@@ -253,6 +256,57 @@ def init_db() -> None:
             connection.execute(statement)
         if connection.execute("SELECT 1 FROM devices LIMIT 1").fetchone() is None:
             _seed(connection, now_local())
+
+
+def get_device_log(device_id: str, day: str | None = None) -> dict | None:
+    """One device's readings for one day (latest day with data by default), newest first."""
+    with database() as connection:
+        device = connection.execute(
+            "SELECT id, name_ka FROM devices WHERE id = ?", (device_id,)
+        ).fetchone()
+        if device is None:
+            return None
+        days = [
+            row[0]
+            for row in connection.execute(
+                """
+                SELECT DISTINCT SUBSTR(timestamp, 1, 10) FROM telemetry
+                WHERE device_id = ? ORDER BY 1 DESC
+                """,
+                (device_id,),
+            )
+        ]
+        day = day or (days[0] if days else stamp(now_local())[:10])
+        next_day = (datetime.fromisoformat(day) + timedelta(days=1)).date().isoformat()
+        # Alerts are written with the same timestamp as the reading that raised them.
+        entries = connection.execute(
+            """
+            SELECT SUBSTR(t.timestamp, 12, 8) AS time, t.vibration, t.sound_db,
+                   t.temperature, t.severity,
+                   (SELECT a.message_ka FROM alerts AS a
+                    WHERE a.device_id = t.device_id AND a.timestamp = t.timestamp
+                    ORDER BY a.id DESC LIMIT 1) AS message_ka
+            FROM telemetry AS t
+            WHERE t.device_id = ? AND t.timestamp >= ? AND t.timestamp < ?
+            ORDER BY t.timestamp DESC, t.id DESC
+            """,
+            (device_id, day, next_day),
+        ).fetchall()
+        downtime = connection.execute(
+            """
+            SELECT started_at, ended_at, reason_ka FROM downtime_events
+            WHERE device_id = ? AND started_at < ? AND ended_at > ?
+            ORDER BY started_at
+            """,
+            (device_id, next_day, day),
+        ).fetchall()
+    return {
+        "device": dict(device),
+        "date": day,
+        "days": days,
+        "entries": [dict(entry) for entry in entries],
+        "downtime": [dict(event) for event in downtime],
+    }
 
 
 def get_dashboard() -> dict:

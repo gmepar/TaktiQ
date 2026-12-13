@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createDemoDashboard, demoAnalytics, demoBlueprint, simulateDemo } from './demo'
+import { createDemoDashboard, demoAnalytics, demoBlueprint, demoDeviceLog, simulateDemo } from './demo'
 
 const baseURL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
 
@@ -78,6 +78,28 @@ export function useMonitoring() {
     }
   }
   return { data, connection, simulate, simulating }
+}
+
+// One device's log for one day (null = the latest day with readings).
+// `revision` changes when the device reports again, so today's log stays current.
+export function useDeviceLog(device, date, revision) {
+  const [state, setState] = useState({ log: null, offline: false })
+  const id = device?.id
+  useEffect(() => {
+    if (!id) return
+    let current = true
+    const query = date ? '?date=' + date : ''
+    request('/api/devices/' + encodeURIComponent(id) + '/log' + query, null, 3000)
+      .then(log => {
+        if (!Array.isArray(log?.entries) || !Array.isArray(log.days)) throw new Error('მონაცემები არასრულია')
+        if (current) setState({ log, offline: false })
+      })
+      .catch(() => current && setState({ log: demoDeviceLog(device, date), offline: true }))
+    return () => { current = false }
+    // device is read only for the offline fallback; its id and revision decide when to reload
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, date, revision])
+  return state.log?.device.id === id ? state : { log: null, offline: false }
 }
 
 export async function ask(prompt, mode, dashboard) {

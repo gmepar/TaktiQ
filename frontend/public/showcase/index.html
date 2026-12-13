@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaktiQ — ნებისმიერი ძველი დანადგარი ჭკვიანი ხდება</title>
+<meta name="description" content="ხუთი მზა TaktiQ მოწყობილობა ძველი დანადგარისთვის: ვიბრაცია, დენი, ტემპერატურა, ჰაერი და არსებული ხელსაწყოები. გაფრთხილებები ქართულად.">
+<link rel="icon" href="data:,">
+<style>
+@font-face { font-family: 'Manrope'; src: url('fonts/manrope-latin-wght-normal.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: 'Noto Sans Georgian'; src: url('fonts/noto-sans-georgian-georgian-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+
+:root {
+  --bg: #f5f7fa; --surface: #fff; --raised: #eceff4;
+  --line: #1118271a; --line-strong: #11182729;
+  --text: #111827; --text-2: #4b5565; --text-3: #6b7487;
+  --accent: #ff853e; --accent-ink: #c2410c; --on-accent: #20130b;
+  --ok: #16a34a;
+  /* the control-room panel */
+  --ink: #11151c; --ink-2: #191e27; --ink-3: #232833; --ink-line: #eef0f514;
+  --ink-text: #eef0f5; --ink-text-2: #a3a9b8; --ink-text-3: #7a8296;
+  --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --max: 1280px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Manrope', 'Noto Sans Georgian', system-ui, sans-serif;
+  background: var(--bg); color: var(--text);
+  font-size: 16px; line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+img { display: block; max-width: 100%; }
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 32px; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* logo: the five bars of the mark */
+.mark { display: inline-flex; align-items: center; gap: 3px; height: 22px; transform: skew(-10deg); }
+.mark i { width: 4px; border-radius: 2px; background: var(--accent); }
+.mark i:nth-child(1) { height: 38%; } .mark i:nth-child(2) { height: 70%; } .mark i:nth-child(3) { height: 100%; }
+.mark i:nth-child(4) { height: 65%; } .mark i:nth-child(5) { height: 32%; }
+
+/* nav */
+nav { position: sticky; top: 0; z-index: 10; background: #f5f7faeb; backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+nav .wrap { display: flex; align-items: center; height: 64px; gap: 32px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 20px; letter-spacing: -.3px; }
+.links { display: flex; gap: 24px; margin-left: auto; font-size: 14px; color: var(--text-2); }
+.links a:hover { color: var(--text); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; padding: 0 20px; border-radius: 10px;
+  font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; border: 0;
+  transition: background-color .15s var(--ease), transform .1s var(--ease);
+}
+.btn:active { transform: scale(.98); }
+.btn.primary { background: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { background: #ff9a5c; }
+.btn.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); }
+.btn.secondary:hover { background: var(--raised); }
+.btn.small { height: 38px; padding: 0 16px; font-size: 14px; }
+.btn:focus-visible, a:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+
+/* hero */
+.hero { padding: 72px 0 88px; }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 64px; align-items: center; }
+h1 { font-size: clamp(34px, 3.6vw, 54px); line-height: 1.18; font-weight: 600; letter-spacing: -.02em; text-wrap: balance; }
+.lead { margin-top: 20px; font-size: 18px; color: var(--text-2); max-width: 520px; }
+.actions { display: flex; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
+.facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 40px; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
+.facts div { display: flex; flex-direction: column; }
+.facts strong { font-family: var(--mono); font-size: 24px; font-weight: 500; }
+.facts span { font-size: 13px; color: var(--text-3); }
+
+/* the live panel: the one rich moment */
+.panel {
+  background: var(--ink); color: var(--ink-text); border-radius: 20px; padding: 20px;
+  box-shadow: 0 24px 48px -24px #11182766, 0 2px 4px #1118271a;
+}
+.panel-head { display: flex; align-items: center; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--ink-line); }
+.panel-head .mark { height: 16px; gap: 2px; }
+.panel-head .mark i { width: 3px; animation: meter var(--speed, 2.8s) ease-in-out infinite; }
+.panel-head .mark i:nth-child(2) { animation-delay: -.9s; } .panel-head .mark i:nth-child(3) { animation-delay: -.5s; }
+.panel-head .mark i:nth-child(4) { animation-delay: -1.3s; } .panel-head .mark i:nth-child(5) { animation-delay: -.7s; }
+.panel.critical .panel-head .mark { --speed: .7s; }
+.panel.critical .panel-head .mark i { background: #e5484d; }
+@keyframes meter { 50% { transform: scaleY(.5); } }
+.panel-head b { font-weight: 500; font-size: 14px; }
+.panel-head small { margin-left: auto; font-size: 12px; color: var(--ink-text-3); display: flex; align-items: center; gap: 6px; }
+.live-dot { width: 6px; height: 6px; border-radius: 50%; background: #4cc38a; }
+.machine-row { display: grid; grid-template-columns: 132px 1fr; gap: 20px; align-items: center; padding: 20px 0; }
+.machine { aspect-ratio: 1; border-radius: 14px; background: var(--ink-2) url('img/equipment.png') 0% 50% / 300% auto no-repeat; }
+.machine-name { font-size: 18px; font-weight: 500; }
+.lamp { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; color: var(--ink-text-2); }
+.lamp i { width: 9px; height: 9px; border-radius: 50%; background: #4cc38a; box-shadow: inset 0 1px 1px #ffffff66; transition: background-color .3s; }
+.panel.warning .lamp i { background: #e8a33d; }
+.panel.critical .lamp i { background: #e5484d; }
+.panel.critical .lamp { color: #f0b3b5; }
+.readings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.reading { background: var(--ink-2); border: 1px solid var(--ink-line); border-radius: 10px; padding: 8px 12px; }
+.reading span { display: block; font-size: 11px; color: var(--ink-text-3); }
+.reading strong { font-family: var(--mono); font-weight: 500; font-size: 17px; font-variant-numeric: tabular-nums; }
+.reading.lead-value strong { color: var(--accent); }
+.chart { background: var(--ink-2); border: 1px solid var(--ink-line); border-radius: 12px; padding: 12px 12px 6px; }
+.chart-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-text-3); font-family: var(--mono); }
+.chart svg { display: block; width: 100%; height: 120px; }
+.alert {
+  display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 12px 14px;
+  border-radius: 12px; background: var(--ink-2); border: 1px solid var(--ink-line); color: var(--ink-text-2); font-size: 14px; line-height: 1.5;
+  min-height: 72px; transition: background-color .25s var(--ease), border-color .25s var(--ease), color .25s var(--ease);
+}
+.alert .on-alarm, .panel.critical .alert .calm { display: none; }
+.panel.critical .alert .on-alarm { display: block; }
+.alert svg { color: #4cc38a; }
+.panel.critical .alert { background: #5a1d23; border-color: #8f2f37; color: #fff3f3; }
+.panel.critical .alert svg { color: #fff3f3; }
+.alert > svg { flex-shrink: 0; margin-top: 2px; }
+.alert small { display: block; color: #f0b3b5; font-size: 12px; margin-top: 2px; }
+.panel-foot { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.panel-foot .btn { height: 36px; font-size: 13px; background: var(--ink-3); color: var(--ink-text); border: 1px solid var(--ink-line); }
+.panel-foot .btn:hover { background: #2d333e; }
+.panel-foot small { font-size: 12px; color: var(--ink-text-3); }
+
+/* sections */
+section { padding: 96px 0; }
+section.tight { padding: 72px 0; }
+.eyebrow { font-size: 14px; color: var(--accent-ink); font-weight: 500; margin-bottom: 12px; }
+h2 { font-size: clamp(28px, 2.8vw, 40px); line-height: 1.25; font-weight: 600; letter-spacing: -.015em; text-wrap: balance; max-width: 760px; }
+.sub { margin-top: 16px; font-size: 17px; color: var(--text-2); max-width: 640px; }
+.band { background: var(--surface); border-block: 1px solid var(--line); }
+
+/* problem */
+.problem { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+.band .card { background: var(--bg); }
+.card h3 { font-size: 18px; font-weight: 500; margin-bottom: 8px; }
+.card p { color: var(--text-2); font-size: 15px; }
+.contrast { display: grid; grid-template-columns: 1fr 1fr; margin-top: 16px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
+.contrast div { padding: 28px; }
+.contrast div:first-child { background: var(--bg); }
+.contrast div:last-child { background: #fff4ec; }
+.contrast strong { display: block; font-family: var(--mono); font-size: clamp(28px, 3vw, 40px); font-weight: 500; letter-spacing: -.02em; }
+.contrast div:last-child strong { color: var(--accent-ink); }
+.contrast span { color: var(--text-2); font-size: 15px; }
+
+/* how */
+.steps { display: flex; flex-direction: column; gap: 72px; margin-top: 56px; }
+.step { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 48px; align-items: center; }
+.step:nth-child(even) { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); }
+.step:nth-child(even) .step-text { order: 2; }
+.step-num { font-family: var(--mono); font-size: 14px; color: var(--accent-ink); }
+.step h3 { font-size: clamp(22px, 2vw, 28px); font-weight: 600; margin: 8px 0 12px; letter-spacing: -.01em; }
+.step p { color: var(--text-2); }
+.step .meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.chip { font-size: 13px; padding: 4px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); color: var(--text-2); }
+.shot { border-radius: 16px; overflow: hidden; border: 1px solid var(--line-strong); background: var(--surface); box-shadow: 0 16px 40px -20px #1118274d; }
+.shot-bar { display: flex; gap: 6px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--raised); }
+/* devices: one tab per device */
+.devices { margin-top: 40px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); overflow: hidden; }
+.device-tabs { display: flex; border-bottom: 1px solid var(--line); background: var(--bg); overflow-x: auto; }
+.device-tabs button {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 56px; padding: 0 20px; border: 0; background: none; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: 15px; font-weight: 500; color: var(--text-2); position: relative;
+  transition: color .15s var(--ease), background-color .15s var(--ease);
+}
+.device-tabs button:hover { color: var(--text); background: var(--raised); }
+.device-tabs button[aria-selected=true] { color: var(--text); background: var(--surface); }
+.device-tabs button[aria-selected=true]::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--accent); }
+.device-tabs button:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: -2px; }
+.tab-num { font-family: var(--mono); font-size: 12px; color: var(--text-3); }
+.device-tabs button[aria-selected=true] .tab-num { color: var(--accent-ink); }
+.device { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 40px; padding: 32px; }
+.device[hidden] { display: none; }
+.photo-slot {
+  aspect-ratio: 4 / 3; border-radius: 16px; border: 1px dashed var(--line-strong);
+  background: repeating-linear-gradient(135deg, var(--bg) 0 12px, #eef1f5 12px 24px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 16px;
+}
+.photo-slot b { font-weight: 500; font-size: 18px; }
+.photo-slot small { font-size: 13px; color: var(--text-3); }
+.photo-slot.small { aspect-ratio: auto; min-height: 140px; border-radius: 12px; }
+.photo-slot.small b { font-size: 15px; }
+.stage-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); }
+.stage-tag::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+.stage-tag.now::before { background: var(--ok); }
+.stage-tag.first::before, .stage-tag.pilot::before { background: var(--accent); }
+.device-info h3 { font-size: clamp(26px, 2.4vw, 34px); font-weight: 600; letter-spacing: -.015em; margin-top: 8px; }
+.tagline { font-size: 17px; color: var(--accent-ink); margin: 2px 0 16px; }
+.device-info > p:not(.tagline) { color: var(--text-2); }
+.device-info .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.device-info dl { margin-top: 24px; display: flex; flex-direction: column; }
+.device-info dl div { display: grid; grid-template-columns: 140px 1fr; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.device-info dt { color: var(--text-3); font-size: 14px; }
+.core { margin-top: 16px; font-size: 14px; color: var(--text-2); }
+.core b { font-weight: 500; color: var(--text); }
+/* solutions: one tab per role, each with a real dashboard capture */
+.solution { padding: 32px; }
+.solution[hidden] { display: none; }
+.solution-text { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 40px; align-items: start; }
+.solution-text h3 { font-size: clamp(22px, 2vw, 28px); font-weight: 600; line-height: 1.3; letter-spacing: -.01em; text-wrap: balance; }
+.solution-link { display: inline-flex; margin-top: 16px; font-size: 15px; font-weight: 500; color: var(--accent-ink); }
+.solution-link:hover { text-decoration: underline; }
+.solution-points { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.solution-points li { padding-top: 14px; border-top: 2px solid var(--line); }
+.solution-points li:first-child { border-top-color: var(--accent); }
+.solution-points b { display: block; margin-bottom: 4px; font-size: 16px; font-weight: 500; }
+.solution-points span { font-size: 15px; color: var(--text-2); }
+.solution-shot { margin-top: 32px; box-shadow: none; }
+.solution-shot .frame { position: relative; max-height: 780px; overflow: hidden; background: #f5f7fa; }
+.solution-shot .frame::after { content: ''; position: absolute; inset: auto 0 0; height: 120px; background: linear-gradient(#f5f7fa00, #f5f7fa); }
+.solution-shot img { display: block; width: 100%; height: auto; }
+.mounts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 20px; }
+.shot-bar i { width: 9px; height: 9px; border-radius: 50%; background: #11182726; }
+.prompt-demo { padding: 28px; display: flex; flex-direction: column; gap: 16px; min-height: 280px; justify-content: center; }
+.bubble { align-self: flex-end; max-width: 88%; background: var(--raised); border-radius: 16px 16px 4px 16px; padding: 14px 18px; font-size: 15px; }
+.reply { max-width: 92%; font-size: 15px; color: var(--text-2); min-height: 120px; }
+.reply b { color: var(--text); font-weight: 500; display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.reply b .mark { height: 14px; gap: 2px; } .reply b .mark i { width: 2.5px; }
+.typing::after { content: '▍'; color: var(--accent); margin-left: 2px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* industries */
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
+.tile h3 { font-size: 17px; font-weight: 500; margin-bottom: 6px; }
+.tile p { font-size: 14px; color: var(--text-2); }
+.tile .tag { font-family: var(--mono); font-size: 12px; color: var(--text-3); margin-bottom: 16px; display: block; }
+
+/* comparison */
+.compare { margin-top: 40px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); }
+.compare table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.compare th, .compare td { text-align: left; padding: 16px 24px; vertical-align: top; }
+.compare thead th { font-size: 13px; font-weight: 500; color: var(--text-3); background: var(--bg); border-bottom: 1px solid var(--line); }
+.compare thead th:last-child { color: var(--accent-ink); }
+.compare tbody tr + tr td { border-top: 1px solid var(--line); }
+.compare td:first-child { color: var(--text-3); width: 18%; font-size: 14px; }
+.compare td:nth-child(2) { color: var(--text-2); width: 38%; }
+.compare td:last-child { font-weight: 500; background: #fff8f3; }
+.note { margin-top: 12px; font-size: 13px; color: var(--text-3); }
+
+/* vision */
+.roadmap { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
+.stage { border-radius: 16px; padding: 24px; border: 1px solid var(--line); background: var(--bg); }
+.stage.now { border-color: #ffd2b5; }
+.stage-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.stage-head h3 { font-size: 18px; font-weight: 500; }
+.stage-head i { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+.stage.now .stage-head i { background: var(--ok); }
+.stage.next .stage-head i { background: var(--accent); }
+.stage > span { font-size: 13px; color: var(--text-3); }
+.stage ul { list-style: none; margin-top: 20px; display: flex; flex-direction: column; gap: 16px; }
+.stage li strong { display: block; font-weight: 500; font-size: 15px; }
+.stage li span { font-size: 14px; color: var(--text-2); }
+
+/* price */
+.price { display: grid; grid-template-columns: 1.1fr .9fr; gap: 16px; margin-top: 40px; }
+.price .card { padding: 32px; }
+.big { font-family: var(--mono); font-size: 48px; font-weight: 500; letter-spacing: -.02em; line-height: 1.1; }
+.price .card p { margin-top: 8px; }
+.price ul { list-style: none; margin-top: 24px; display: flex; flex-direction: column; gap: 10px; color: var(--text-2); font-size: 15px; }
+.price li { display: flex; gap: 10px; }
+.price li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-top: 10px; flex-shrink: 0; }
+.card.free { background: var(--ink); color: var(--ink-text); border-color: var(--ink); display: flex; flex-direction: column; justify-content: space-between; gap: 24px; }
+.card.free p { color: var(--ink-text-2); }
+.free .big { color: var(--accent); }
+
+/* pilot */
+.pilot { background: var(--ink); color: var(--ink-text); padding: 112px 0; }
+.pilot h2 { max-width: 820px; }
+.pilot .sub { color: var(--ink-text-2); }
+.pilot .actions .btn.secondary { background: var(--ink-3); color: var(--ink-text); border-color: var(--ink-line); }
+.pilot .actions .btn.secondary:hover { background: #2d333e; }
+footer { background: var(--ink); color: var(--ink-text-3); font-size: 13px; border-top: 1px solid var(--ink-line); }
+footer .wrap { display: flex; align-items: center; gap: 16px; height: 72px; }
+footer .brand { font-size: 16px; color: var(--ink-text); }
+footer span:last-child { margin-left: auto; }
+
+@media (max-width: 960px) {
+  .wrap { padding: 0 20px; }
+  .links { display: none; }
+  nav .btn { margin-left: auto; }
+  .hero { padding: 40px 0 64px; }
+  .hero .wrap, .step, .price { grid-template-columns: 1fr; gap: 32px; }
+  .step:nth-child(even) { grid-template-columns: 1fr; }
+  .step:nth-child(even) .step-text { order: 0; }
+  .problem, .roadmap { grid-template-columns: 1fr; }
+  .device { grid-template-columns: 1fr; gap: 24px; }
+  .tiles { grid-template-columns: 1fr 1fr; }
+  .contrast { grid-template-columns: 1fr; }
+  section { padding: 64px 0; }
+  .compare { overflow-x: auto; }
+  .compare table { min-width: 620px; }
+  .compare th, .compare td { padding: 12px 16px; }
+}
+@media (max-width: 520px) {
+  .machine-row { grid-template-columns: 96px 1fr; gap: 14px; }
+  .device { padding: 20px; }
+  .device-info dl div { grid-template-columns: 1fr; gap: 2px; }
+  .device-tabs button { flex: 0 0 auto; padding: 0 16px; }
+  .mounts { grid-template-columns: 1fr; }
+  .solution { padding: 20px; }
+  .solution-text, .solution-points { grid-template-columns: 1fr; gap: 20px; }
+  .solution-shot .frame { max-height: 520px; }
+  .readings { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .reading { padding: 6px 8px; }
+  .reading strong { font-size: 13px; white-space: nowrap; }
+  .panel-foot .btn { white-space: nowrap; padding: 0 12px; }
+  .tiles { grid-template-columns: 1fr; }
+  .facts { gap: 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .facts span { font-size: 12px; }
+  footer .wrap { flex-direction: column; justify-content: center; height: auto; padding: 24px 20px; text-align: center; }
+  footer span:last-child { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="mark"><i></i><i></i><i></i><i></i><i></i></span>TaktiQ</a>
+    <div class="links">
+      <a href="#devices">მოწყობილობები</a>
+      <a href="#solutions">გადაწყვეტები</a>
+      <a href="#how">როგორ მუშაობს</a>
+      <a href="#why">რატომ TaktiQ</a>
+      <a href="#vision">ხედვა</a>
+      <a href="#price">ფასი</a>
+    </div>
+    <a class="btn primary small" href="/#dashboard">ცოცხალი დემო</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div>
+      <h1>ნებისმიერი ძველი დანადგარი ჭკვიანი ხდება</h1>
+      <p class="lead">ხუთი მზა მოწყობილობა, ერთი პლატფორმა. ვამაგრებთ მაგნიტით, ელექტროკარადაში ან ზონდით — ხაზის გაჩერების გარეშე. თქვენ კი ხედავთ დანადგარის მუშაობას, გაფრთხილებას ქართულად და დანაკარგს ლარებში.</p>
+      <div class="actions">
+        <a class="btn primary" href="/#dashboard">ნახეთ ცოცხალი დემო</a>
+        <a class="btn secondary" href="#devices">მოწყობილობები</a>
+      </div>
+      <div class="facts">
+        <div><strong class="num">5</strong><span>მოწყობილობა, ერთი პლატფორმა</span></div>
+        <div><strong class="num">6</strong><span>დარგი: ცემენტიდან ღვინომდე</span></div>
+        <div><strong class="num">0</strong><span>ხაზის გაჩერება მონტაჟისას</span></div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel" aria-label="ციკლონის ცოცხალი მონიტორინგის მაგალითი">
+      <div class="panel-head">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <b>ცემენტის ხაზი · TaktiQ Motor</b>
+        <small><span class="live-dot"></span>პირდაპირი</small>
+      </div>
+      <div class="machine-row">
+        <div class="machine" role="img" aria-label="ციკლონი"></div>
+        <div>
+          <div class="machine-name">ციკლონი #1</div>
+          <div class="lamp" id="lamp"><i></i><span>ნორმაშია</span></div>
+          <div class="readings">
+            <div class="reading lead-value"><span>ვიბრაცია</span><strong id="vib">2.2 g</strong></div>
+            <div class="reading"><span>ხმაური</span><strong id="snd">69 დბ</strong></div>
+            <div class="reading"><span>ტემპ.</span><strong id="tmp">55 °C</strong></div>
+          </div>
+        </div>
+      </div>
+      <div class="chart">
+        <div class="chart-label"><span>ვიბრაცია, g · ბოლო 30 წამი</span><span>ზღვარი 6.5</span></div>
+        <svg viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="0" x2="300" y1="42" y2="42" stroke="#e5484d" stroke-opacity=".5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+          <path id="area" fill="#ff853e" fill-opacity=".14"/>
+          <path id="line" fill="none" stroke="#ff853e" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="alert" role="status" aria-live="polite">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+        <div class="calm">ყველა მაჩვენებელი ნორმაშია. გაფრთხილება აქ გამოჩნდება, ავარიამდე</div>
+        <div class="on-alarm"><span>ციკლონი #1 — ვიბრაცია 7.4 g. შესაძლო ჩაკეტვა, შეამოწმეთ ახლავე</span><small>გაეგზავნა ცვლის უფროსს, ქართულად</small></div>
+      </div>
+      <div class="panel-foot">
+        <button class="btn" id="shake" type="button">შეანჯღრიე სენსორი</button>
+        <small>სიმულაცია. ნამდვილი სენსორი — დემოში</small>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="band tight">
+  <div class="wrap">
+    <p class="eyebrow">პრობლემა</p>
+    <h2>ძველი დანადგარი ჩუმად ფუჭდება</h2>
+    <div class="problem">
+      <div class="card"><h3>არ აქვს ციფრული გამოსავალი</h3><p>ქარხნების უმეტესობაში დანადგარები ძველია. არავინ იცის, როდის მუშაობს, როდის დგას და როდის გაფუჭდება.</p></div>
+      <div class="card"><h3>ჩანაწერები ქაღალდზეა</h3><p>გაჩერება ჟურნალში მერე ხვდება, როცა ზარალი უკვე მომხდარია. ტენდენციას ვერავინ ხედავს.</p></div>
+      <div class="card"><h3>ავარია ყოველთვის მოულოდნელია</h3><p>გაჭედილი ციკლონი ნიშნავს გაჩერებულ ხაზს, დაკარგულ პროდუქციას და სახიფათო ხელით წმენდას.</p></div>
+    </div>
+    <div class="contrast">
+      <div><strong class="num">€50 000+</strong><span>ერთი „დიდი გამოსწორება“ ცემენტის ქარხნის საკუთარ სიაში</span></div>
+      <div><strong class="num">≈75 ₾</strong><span>სენსორი, რომელიც გაფრთხილებს მანამდე, სანამ პრობლემა ავარიად იქცევა</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="devices">
+  <div class="wrap">
+    <p class="eyebrow">მოწყობილობები</p>
+    <h2>ხუთი მოწყობილობა ფარავს ძველი ქარხნის დანადგარების უმეტესობას</h2>
+    <p class="sub">ვიბრაცია, დენი, ტემპერატურა, ჰაერი და დანადგარის არსებული ხელსაწყოები. ერთი ბირთვი, ერთი დეშბორდი, ერთი მონტაჟის წესი.</p>
+    <div class="devices">
+      <div class="device-tabs" role="tablist" aria-label="TaktiQ მოწყობილობები">
+        <button role="tab" id="tab-motor" aria-controls="panel-motor" aria-selected="true" tabindex="0"><span class="tab-num">01</span>Motor</button>
+        <button role="tab" id="tab-power" aria-controls="panel-power" aria-selected="false" tabindex="-1"><span class="tab-num">02</span>Power</button>
+        <button role="tab" id="tab-thermo" aria-controls="panel-thermo" aria-selected="false" tabindex="-1"><span class="tab-num">03</span>Thermo</button>
+        <button role="tab" id="tab-air" aria-controls="panel-air" aria-selected="false" tabindex="-1"><span class="tab-num">04</span>Air</button>
+        <button role="tab" id="tab-bridge" aria-controls="panel-bridge" aria-selected="false" tabindex="-1"><span class="tab-num">05</span>Bridge</button>
+      </div>
+      <div class="device" role="tabpanel" id="panel-motor" aria-labelledby="tab-motor">
+        <div class="photo-slot" role="img" aria-label="TaktiQ Motor — ფოტო მალე"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><b>TaktiQ Motor</b><small>ფოტო მალე</small></div>
+        <div class="device-info">
+          <span class="stage-tag now">პროტოტიპი მუშაობს</span>
+          <h3>TaktiQ Motor</h3>
+          <p class="tagline">ბრუნვადი დანადგარის ჯანმრთელობა</p>
+          <p>მაგნიტით მაგრდება საკისრის კორპუსზე და ზომავს ვიბრაციასა და ზედაპირის ტემპერატურას. ადრევე ამჩნევს საკისრის ცვეთას, დისბალანსს, მოშვებულ სამაგრსა და გადატვირთვას — ავარიამდე.</p>
+          <div class="meta"><span class="chip">3-ღერძიანი ვიბრაცია</span><span class="chip">ზედაპირის ტემპერატურა</span><span class="chip">დენის ზონდი (არჩევით)</span></div>
+          <dl>
+            <div><dt>სად მაგრდება</dt><dd>მაგნიტი ან ხრახნი საკისრის კორპუსზე</dd></div>
+            <div><dt>დანადგარები</dt><dd>ტუმბო, ვენტილატორი, რედუქტორი, მიქსერი, სამსხვრეველა, კონვეიერი, კომპრესორი, ცენტრიფუგა</dd></div>
+            <div><dt>დარგები</dt><dd>ყველა ქარხანა</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="device" role="tabpanel" id="panel-power" aria-labelledby="tab-power" hidden>
+        <div class="photo-slot" role="img" aria-label="TaktiQ Power — ფოტო მალე"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><b>TaktiQ Power</b><small>ფოტო მალე</small></div>
+        <div class="device-info">
+          <span class="stage-tag first">პირველი რიგი</span>
+          <h3>TaktiQ Power</h3>
+          <p class="tagline">ერთი კარადა — რამდენიმე დანადგარი</p>
+          <p>დენის მომჭერი ზონდები ელექტროკარადაში, ძრავის სადენზე: არც ბურღვა, არც გაჩერება. აჩვენებს, მუშაობს თუ დგას დანადგარი, მუშაობის საათებს, გაჩერებებს, დატვირთვას და ენერგიას ლარებში. ხედავს გაჭედვას, მშრალ სვლასა და გაწყვეტილ ღვედს.</p>
+          <div class="meta"><span class="chip">3–6 დენის ზონდი</span><span class="chip">მუშაობის მდგომარეობა</span><span class="chip">ენერგია, კვტ·სთ → ₾</span></div>
+          <dl>
+            <div><dt>სად მაგრდება</dt><dd>DIN რელსი ელექტროკარადაში</dd></div>
+            <div><dt>დანადგარები</dt><dd>ნებისმიერი ძრავიანი დანადგარი, რამდენიმე ერთ მოწყობილობაზე</dd></div>
+            <div><dt>დარგები</dt><dd>ყველა ქარხანა</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="device" role="tabpanel" id="panel-thermo" aria-labelledby="tab-thermo" hidden>
+        <div class="photo-slot" role="img" aria-label="TaktiQ Thermo — ფოტო მალე"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><b>TaktiQ Thermo</b><small>ფოტო მალე</small></div>
+        <div class="device-info">
+          <span class="stage-tag pilot">პილოტი</span>
+          <h3>TaktiQ Thermo</h3>
+          <p class="tagline">პროცესის ტემპერატურა, −50-დან +1200 °C-მდე</p>
+          <p>2–4 ზონდი: ზუსტი PT100 საკვებისა და ღვინისთვის, თერმოწყვილი 1200 °C-მდე ღუმელისა და ციკლონის გარსისთვის, ციფრული ზონდი სამაცივროსთვის. აფრთხილებს გადახურებასა და გაციებაზე, თავად წერს ტემპერატურის ჟურნალს HACCP-სთვის.</p>
+          <div class="meta"><span class="chip">PT100</span><span class="chip">K-ტიპის თერმოწყვილი</span><span class="chip">ციფრული ზონდი</span></div>
+          <dl>
+            <div><dt>სად მაგრდება</dt><dd>ზონდი თერმოჯიბეში, გარსზე ან სამაცივროში</dd></div>
+            <div><dt>დანადგარები</dt><dd>ღუმელი, პასტერიზატორი, საფერმენტაციო ავზი, საყინულე, ციკლონის გარსი, ქვაბი</dd></div>
+            <div><dt>დარგები</dt><dd>საკვები, ხორცი, რძე, ღვინო, საცხობი, ცემენტი</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="device" role="tabpanel" id="panel-air" aria-labelledby="tab-air" hidden>
+        <div class="photo-slot" role="img" aria-label="TaktiQ Air — ფოტო მალე"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><b>TaktiQ Air</b><small>ფოტო მალე</small></div>
+        <div class="device-info">
+          <span class="stage-tag next">შემდეგი</span>
+          <h3>TaktiQ Air</h3>
+          <p class="tagline">ჰაერი, სადაც ხალხი და პროდუქტი დგას</p>
+          <p>ზომავს ტემპერატურას, ტენიანობას, CO₂-სა და მტვერს, აქვს კარის სენსორის შესასვლელი. ღვინის მარანში აფრთხილებს CO₂-ის საშიშ დონეზე, სამაცივროში — ღია კარზე, საცხობში — ტენიანობაზე.</p>
+          <div class="meta"><span class="chip">ტემპერატურა და ტენიანობა</span><span class="chip">CO₂</span><span class="chip">მტვერი PM2.5 / PM10</span><span class="chip">კარის სენსორი</span></div>
+          <dl>
+            <div><dt>სად მაგრდება</dt><dd>კედელი ან ჭერი</dd></div>
+            <div><dt>დანადგარები</dt><dd>ღვინის მარანი, სამაცივრო, საწყობი, მტვრიანი ზონა, საფუებელი კამერა</dd></div>
+            <div><dt>დარგები</dt><dd>ღვინო, საკვები, ცემენტი, საწყობები</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="device" role="tabpanel" id="panel-bridge" aria-labelledby="tab-bridge" hidden>
+        <div class="photo-slot" role="img" aria-label="TaktiQ Bridge — ფოტო მალე"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><b>TaktiQ Bridge</b><small>ფოტო მალე</small></div>
+        <div class="device-info">
+          <span class="stage-tag next">შემდეგი</span>
+          <h3>TaktiQ Bridge</h3>
+          <p class="tagline">ძველი ხელსაწყოები — ციფრულად</p>
+          <p>კითხულობს იმას, რაც დანადგარს უკვე აქვს: მანომეტრს, დონისა და ხარჯის მზომს, ძველი PLC-ის სიგნალს, პროდუქციის მთვლელს. არჩევით — ულტრაბგერითი ან რადარული დონის ზონდი სილოსისა და ავზისთვის.</p>
+          <div class="meta"><span class="chip">2 × 4–20 mA / 0–10 V</span><span class="chip">2 ციფრული / იმპულსური შესასვლელი</span><span class="chip">1 რელე</span></div>
+          <dl>
+            <div><dt>სად მაგრდება</dt><dd>DIN რელსი ან დანადგარის გვერდით</dd></div>
+            <div><dt>დანადგარები</dt><dd>ჩამოსასხმელი ხაზი, სილოსი, ავზი, კომპრესორი, ძველი PLC</dd></div>
+            <div><dt>დარგები</dt><dd>ყველა, განსაკუთრებით ჩამოსხმა, სილოსები და ავზები</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <p class="core"><b>ყველა მოწყობილობაში ერთი ბირთვი:</b> ESP32-S3 · Wi-Fi, LoRa ან Ethernet · 24 V კვება · M12 ზონდები ავტოამოცნობით · IP65 კორპუსი, საკვებისთვის IP69K</p>
+  </div>
+</section>
+
+<section id="how" class="band">
+  <div class="wrap">
+    <p class="eyebrow">როგორ მუშაობს</p>
+    <h2>საუბრიდან ცოცხალ დეშბორდამდე</h2>
+    <p class="sub">სამი ნაბიჯი. დეშბორდის სურათი რეალური სისტემიდანაა.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-text">
+          <span class="step-num">01</span>
+          <h3>მოგვიყევით დანადგარზე</h3>
+          <p>ქართულად: რა დანადგარია და რა გაწუხებთ. გირჩევთ მოწყობილობას, ზონდს და მონტაჟის ადგილს, ფასიანად.</p>
+          <div class="meta"><span class="chip">ქართული</span><span class="chip">პილოტში: AI კონფიგურატორი</span></div>
+        </div>
+        <div class="shot">
+          <div class="shot-bar"><i></i><i></i><i></i></div>
+          <div class="prompt-demo">
+            <div class="bubble">ცემენტის ქარხანაში ციკლონი ხშირად იჭედება, ვენტილატორიც ხმაურობს. რა დავამონტაჟოთ?</div>
+            <div class="reply"><b><span class="mark"><i></i><i></i><i></i><i></i><i></i></span>TaktiQ AI</b><span id="typed" class="typing"></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-text">
+          <span class="step-num">02</span>
+          <h3>ვამონტაჟებთ ხაზის გაჩერების გარეშე</h3>
+          <p>მაგნიტი საკისარზე, მომჭერი ზონდი კარადაში, თერმოზონდი გარსზე. კაბელის გაყვანა და IT პროექტი არ სჭირდება — მოწყობილობა მონაცემებს Wi-Fi-ით ან LoRa-თი აგზავნის.</p>
+          <div class="meta"><span class="chip">მაგნიტი</span><span class="chip">DIN რელსი</span><span class="chip">ზონდი</span><span class="chip">კედელი</span></div>
+        </div>
+        <div class="shot"><div class="shot-bar"><i></i><i></i><i></i></div>
+          <div class="mounts">
+            <div class="photo-slot small"><b>Motor</b><small>საკისრის კორპუსზე · ფოტო მალე</small></div>
+            <div class="photo-slot small"><b>Power</b><small>ელექტროკარადაში · ფოტო მალე</small></div>
+            <div class="photo-slot small"><b>Thermo</b><small>ციკლონის გარსზე · ფოტო მალე</small></div>
+            <div class="photo-slot small"><b>Air</b><small>მარნის კედელზე · ფოტო მალე</small></div>
+          </div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-text">
+          <span class="step-num">03</span>
+          <h3>ხედავთ ცოცხლად</h3>
+          <p>მონაცემები დეშბორდზე ჩნდება. გაფრთხილება ქართულად, დანაკარგი ლარებში, AI ანალიტიკოსი კი გეტყვით, რა გააკეთოთ ახლავე.</p>
+          <div class="meta"><span class="chip">ქართული გაფრთხილებები</span><span class="chip">დანაკარგი ₾-ში</span><span class="chip">AI ანალიტიკოსი</span></div>
+        </div>
+        <div class="shot"><div class="shot-bar"><i></i><i></i><i></i></div><img src="img/dashboard.png" alt="TaktiQ-ის ცოცხალი დეშბორდი: სამი დანადგარი, ტელემეტრია და გაფრთხილებები" loading="lazy"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="solutions">
+  <div class="wrap">
+    <p class="eyebrow">გადაწყვეტები</p>
+    <h2>ერთი სისტემა, ოთხი ხედი — ყველას თავისი კითხვა აქვს</h2>
+    <p class="sub">ერთი და იგივე სენსორის მონაცემი მენეჯერს, ინჟინერს, მექანიკოსს და ცვლის უფროსს სხვადასხვა კითხვაზე პასუხობს. სურათები TaktiQ-ის დეშბორდიდანაა, ცემენტის ქარხნის მაგალითზე.</p>
+    <div class="devices solutions">
+      <div class="device-tabs" role="tablist" aria-label="TaktiQ როლების მიხედვით">
+        <button role="tab" id="tab-manager" aria-controls="panel-manager" aria-selected="true" tabindex="0"><span class="tab-num">01</span>ქარხნის მენეჯერი</button>
+        <button role="tab" id="tab-reliability" aria-controls="panel-reliability" aria-selected="false" tabindex="-1"><span class="tab-num">02</span>საიმედოობის ინჟინერი</button>
+        <button role="tab" id="tab-maintenance" aria-controls="panel-maintenance" aria-selected="false" tabindex="-1"><span class="tab-num">03</span>მექანიკოსი</button>
+        <button role="tab" id="tab-shift" aria-controls="panel-shift" aria-selected="false" tabindex="-1"><span class="tab-num">04</span>ცვლის უფროსი</button>
+      </div>
+      <div class="solution" role="tabpanel" id="panel-manager" aria-labelledby="tab-manager">
+        <div class="solution-text">
+          <div><h3>მთელი ქარხანა ერთ რუკაზე, დანაკარგი ლარებში</h3><a class="solution-link" href="/#dashboard/manager">გახსენით დემოში →</a></div>
+          <ul class="solution-points"><li><b>ქარხნის რუკა</b><span>ყველა დანადგარის მდგომარეობა ცოცხლად: განგაში, გაფრთხილება, გაჩერება, კავშირის გაწყვეტა</span></li><li><b>ფული, არა გრაფიკები</b><span>სად იკარგება ფული და რამდენი ზარალი აგაცილათ სისტემამ — დანადგარების მიხედვით</span></li><li><b>ანგარიში ბიუჯეტისთვის</b><span>ხელმისაწვდომობა, დანაკარგი და ღია სამუშაოები თვის მიხედვით, მზად ბიუჯეტისა და აუდიტისთვის</span></li></ul>
+        </div>
+        <figure class="shot solution-shot"><div class="shot-bar"><i></i><i></i><i></i></div><div class="frame"><img src="img/role-manager.webp" alt="ქარხნის მენეჯერის ხედი: სტატისტიკა, ცემენტის ქარხნის რუკა სტატუსებით, დანაკარგი და აცილებული ზარალი ლარებში" loading="lazy" width="2786" height="2900"></div></figure>
+      </div>
+      <div class="solution" role="tabpanel" id="panel-reliability" aria-labelledby="tab-reliability" hidden>
+        <div class="solution-text">
+          <div><h3>დაზიანება დაადასტურეთ, სანამ ავარიად იქცევა</h3><a class="solution-link" href="/#dashboard/reliability">გახსენით დემოში →</a></div>
+          <ul class="solution-points"><li><b>ჯანმრთელობის ტრენდი</b><span>დანადგარის მდგომარეობა ზოლებით — სტაბილურიდან საშიშამდე, AI-ის მინიშნებებით</span></li><li><b>სპექტრული ანალიზი</b><span>საკისარი, შეზეთვა თუ დისბალანსი — სიხშირე აჩვენებს, რა ზიანდება</span></li><li><b>დაზიანების ისტორია</b><span>განგაში, AI დიაგნოზი, დათვალიერება და სამუშაო ერთ ხაზზე: რა იმუშავა და რა არა</span></li></ul>
+        </div>
+        <figure class="shot solution-shot"><div class="shot-bar"><i></i><i></i><i></i></div><div class="frame"><img src="img/role-reliability.webp" alt="საიმედოობის ინჟინრის ხედი: საკისრის დაზიანების დეტალები, ჯანმრთელობის ტრენდი, სპექტრი და დაზიანების ისტორია" loading="lazy" width="2786" height="2570"></div></figure>
+      </div>
+      <div class="solution" role="tabpanel" id="panel-maintenance" aria-labelledby="tab-maintenance" hidden>
+        <div class="solution-text">
+          <div><h3>ნაკლები ხანძრის ქრობა, მეტი გეგმიური სამუშაო</h3><a class="solution-link" href="/#dashboard/maintenance">გახსენით დემოში →</a></div>
+          <ul class="solution-points"><li><b>დღის სია და გრაფიკი</b><span>რა გასაკეთებელია დღეს, რა დაგვიანდა და ვინ რაზე მუშაობს</span></li><li><b>AI-ის რჩევა შეკეთებაზე</b><span>სავარაუდო მიზეზი და ნაბიჯები ქართულად, ზუსტად ამ დანადგარისთვის</span></li><li><b>მოვლა საათებით</b><span>მოვლის ვადა რეალური მუშაობის საათებით ითვლება და არა კალენდრით</span></li></ul>
+        </div>
+        <figure class="shot solution-shot"><div class="shot-bar"><i></i><i></i><i></i></div><div class="frame"><img src="img/role-maintenance.webp" alt="მექანიკოსის ხედი: სამუშაოების გრაფიკი, დღის სია, AI-ის რჩევა და მოვლა მუშაობის საათებით" loading="lazy" width="2786" height="3060"></div></figure>
+      </div>
+      <div class="solution" role="tabpanel" id="panel-shift" aria-labelledby="tab-shift" hidden>
+        <div class="solution-text">
+          <div><h3>ყველა ცვლა ერთ ეკრანზე, ოპერატორიდან დირექტორამდე</h3><a class="solution-link" href="/#dashboard/shift">გახსენით დემოში →</a></div>
+          <ul class="solution-points"><li><b>OEE ცოცხლად</b><span>ხელმისაწვდომობა, წარმადობა და ხარისხი — ხაზის ეფექტიანობა ახლა და გუშინ</span></li><li><b>გაჩერების მიზეზები</b><span>ყოველ გაჩერებას მიზეზი აქვს; ცვლები ერთმანეთს ედრება</span></li><li><b>ქარხნის ჩატი</b><span>ოპერატორი, მექანიკოსი და TaktiQ ერთ არხში — დანადგარის სტატუსით</span></li></ul>
+        </div>
+        <figure class="shot solution-shot"><div class="shot-bar"><i></i><i></i><i></i></div><div class="frame"><img src="img/role-shift.webp" alt="ცვლის უფროსის ხედი: OEE, გამოშვება საათების მიხედვით, გაჩერების მიზეზები, ცვლების შედარება და ქარხნის ჩატი" loading="lazy" width="2786" height="2970"></div></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="tight band">
+  <div class="wrap">
+    <p class="eyebrow">ვისთვის</p>
+    <h2>რა სჭირდება თქვენს ქარხანას</h2>
+    <div class="tiles">
+      <div class="card tile"><span class="tag">ცემენტი</span><h3>Thermo · Motor · Power</h3><p>ციკლონის გარსი, წისქვილის რედუქტორი, ვენტილატორები. შემდეგ Air მტვერზე და Bridge სილოსზე</p></div>
+      <div class="card tile"><span class="tag">ხორცი</span><h3>Thermo · Power · Air</h3><p>სამაცივრო და საყინულე HACCP ჟურნალით, კომპრესორი, საკეპი. IP69K რეცხვისთვის</p></div>
+      <div class="card tile"><span class="tag">რძე</span><h3>Thermo · Motor · Bridge</h3><p>პასტერიზატორი, რძის ავზი, ტუმბოები, ავზის დონე და ხარჯი</p></div>
+      <div class="card tile"><span class="tag">ღვინო</span><h3>Thermo · Air · Power</h3><p>საფერმენტაციო ავზები, CO₂ მარანში, წნეხი და გლიკოლის მაცივარი</p></div>
+      <div class="card tile"><span class="tag">საცხობი</span><h3>Thermo · Power · Air</h3><p>ღუმელი, მიქსერები, საფუებელი კამერის ტენიანობა</p></div>
+      <div class="card tile"><span class="tag">ჩამოსხმა</span><h3>Bridge · Power · Motor</h3><p>ბოთლების მთვლელი და მიკროგაჩერებები, ჩამომსხმელი, ტუმბოები</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="why">
+  <div class="wrap">
+    <p class="eyebrow">რატომ TaktiQ</p>
+    <h2>დიდი სისტემები დიდი ქარხნებისთვისაა. TaktiQ ნებისმიერისთვის — ერთი დანადგარიდან</h2>
+    <div class="compare">
+      <table>
+        <thead><tr><th></th><th>დიდი იმპორტირებული სისტემები</th><th>TaktiQ</th></tr></thead>
+        <tbody>
+          <tr><td>ფასი</td><td>ინდივიდუალური შეთავაზება ქარხნის შეფასების შემდეგ</td><td>ღია ფასი თითო მოწყობილობაზე</td></tr>
+          <tr><td>ძველი ხელსაწყოები</td><td>ახალი სენსორები საკუთარ სისტემაში</td><td>Bridge კითხულობს დანადგარის არსებულ მანომეტრებს, მზომებს და PLC-ს</td></tr>
+          <tr><td>ვისთვის</td><td>დიდი საწარმოები, ასობით დანადგარით</td><td>ნებისმიერი ზომის ქარხანა. დაიწყეთ ერთი დანადგარით</td></tr>
+          <tr><td>ენა</td><td>ინგლისური და სხვა დიდი ბაზრები</td><td>ქართული: ინტერფეისი, გაფრთხილება, AI პასუხი</td></tr>
+          <tr><td>გაშვება</td><td>შეფასება ადგილზე, სრული ჩართვა კვირებში</td><td>პილოტი ერთ დანადგარზე, კონტრაქტისა და IT პროექტის გარეშე</td></tr>
+          <tr><td>მონაცემები</td><td>მწარმოებლის ღრუბელი, მობილური ქსელი</td><td>ქარხნის Wi-Fi, ადგილობრივი სერვერის ვარიანტი</td></tr>
+          <tr><td>მომსახურება</td><td>დახურული, იმპორტირებული აპარატურა</td><td>ღია ESP32 აპარატურა, შეკეთებადი ადგილზე</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">შედარება ეყრდნობა წამყვანი მწარმოებლების საჯარო ინფორმაციას, 2026 წლის დეკემბერი</p>
+  </div>
+</section>
+
+<section id="vision" class="band">
+  <div class="wrap">
+    <p class="eyebrow">ხედვა</p>
+    <h2>რა მუშაობს დღეს და რას ვაშენებთ შემდეგ</h2>
+    <div class="roadmap">
+      <div class="stage now">
+        <div class="stage-head"><i></i><h3>დღეს</h3></div><span>მუშაობს დემოში</span>
+        <ul>
+          <li><strong>TaktiQ Motor-ის პროტოტიპი</strong><span>ESP32 და ვიბრაციის სენსორი, მონაცემები დეშბორდზე</span></li>
+          <li><strong>ცოცხალი დეშბორდი</strong><span>ქართული გაფრთხილებები, ხმოვანი განგაში</span></li>
+          <li><strong>AI ანალიტიკოსი</strong><span>„რატომ გაჩერდა და რა ვქნა?“ — პასუხი ქართულად</span></li>
+          <li><strong>დანაკარგი ლარებში</strong><span>ენა, რომელიც მფლობელს ესმის</span></li>
+        </ul>
+      </div>
+      <div class="stage next">
+        <div class="stage-head"><i></i><h3>პილოტი</h3></div><span>პირველ ქარხანასთან ერთად</span>
+        <ul>
+          <li><strong>Motor, Power და Thermo</strong><span>ერთ ბირთვზე, M12 ზონდებით, პირველ ქარხანაში</span></li>
+          <li><strong>AI კონფიგურატორი</strong><span>აღწერეთ ან გადაუღეთ ფოტო დანადგარს — AI გირჩევთ კომპლექტს და ადგილს</span></li>
+          <li><strong>გაფრთხილება იქ, სადაც ხალხია</strong><span>Telegram, SMS ან ზარი ქართულად</span></li>
+          <li><strong>„ნორმას“ თავად სწავლობს</strong><span>ზღვრებს ხელით არავინ აყენებს, AI სწავლობს ყოველ დანადგარს</span></li>
+        </ul>
+      </div>
+      <div class="stage">
+        <div class="stage-head"><i></i><h3>შემდეგ</h3></div><span>მასშტაბი</span>
+        <ul>
+          <li><strong>Air და Bridge</strong><span>მარნის CO₂, მტვერი, სილოსის დონე, ძველი PLC</span></li>
+          <li><strong>ქართული ინდუსტრიის ბენჩმარკი</strong><span>„თქვენი ციკლონი 2-ჯერ ხშირად ჩერდება, ვიდრე მსგავსები“</span></li>
+          <li><strong>გადახდა დაზოგილიდან</strong><span>საფასური მიბმულია თავიდან აცილებულ გაჩერებაზე</span></li>
+          <li><strong>ადგილობრივი მემონტაჟეები</strong><span>ტექნიკური კოლეჯის კურსდამთავრებულები რეგიონებში</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="price">
+  <div class="wrap">
+    <p class="eyebrow">ფასი</p>
+    <h2>ფასი ღიაა. ერთი თავიდან აცილებული გაჩერება ფარავს</h2>
+    <div class="price">
+      <div class="card">
+        <div class="big num">≈75 ₾-დან</div>
+        <p>TaktiQ Motor-დან, ერთჯერადად. საცდელი პარტიის შეფასება, მონტაჟის გარეშე. დანარჩენი მოწყობილობების ფასს პილოტის შემდეგ გამოვაქვეყნებთ</p>
+        <ul>
+          <li>შემდეგ ყოველთვიური გამოწერა თითო მოწყობილობაზე. ფასს პილოტის შემდეგ დავადგენთ</li>
+          <li>დეშბორდი, ქართული გაფრთხილებები და AI ანალიტიკოსი შედის</li>
+          <li>ერთი Power მოწყობილობა რამდენიმე დანადგარს უყურებს ერთდროულად</li>
+        </ul>
+      </div>
+      <div class="card free">
+        <div><div class="big num">0 ₾</div><p>პირველი ქარხნისთვის: მოწყობილობა და მონტაჟი ერთ დანადგარზე</p></div>
+        <a class="btn primary" href="#pilot">პილოტის მოთხოვნა</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pilot" id="pilot">
+  <div class="wrap">
+    <h2>გვჭირდება ერთი ქარხანა პილოტისთვის</h2>
+    <p class="sub">მოგვეცით ერთი დანადგარი. სენსორს უფასოდ დავამონტაჟებთ და ორ კვირაში გაჩვენებთ, რა ხდება მის შიგნით — თქვენი გაჩერებების ჟურნალთან შედარებით.</p>
+    <div class="actions">
+      <a class="btn primary" href="/#dashboard">ნახეთ ცოცხალი დემო</a>
+      <a class="btn secondary" href="#top">დაგველაპარაკეთ სტენდთან</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span class="brand"><span class="mark"><i></i><i></i><i></i><i></i><i></i></span>TaktiQ</span>
+    <span>ნებისმიერი დანადგარი. ჭკვიანი. ≈75 ლარად.</span>
+    <span>Hack the Future Factory · ქუთაისი · 2026</span>
+  </div>
+</footer>
+
+<script>
+// Hero panel: a simulated cyclone feed. Calm, a jam builds, the alarm fires, then it settles.
+(() => {
+  const panel = document.getElementById('panel')
+  const line = document.getElementById('line'), area = document.getElementById('area')
+  const vib = document.getElementById('vib'), snd = document.getElementById('snd'), tmp = document.getElementById('tmp')
+  const lampText = document.querySelector('#lamp span')
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const N = 60, values = Array.from({ length: N }, () => 2.2 + (Math.random() - .5) * .5)
+  let jam = 0, tick = 0
+
+  function draw() {
+    const pts = values.map((v, i) => [i * 300 / (N - 1), 120 - Math.min(v, 10) * 12])
+    const d = 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L')
+    line.setAttribute('d', d)
+    area.setAttribute('d', d + ' L300 120 L0 120 Z')
+    const v = values[N - 1]
+    const state = v > 6.5 ? 'critical' : v > 4.5 ? 'warning' : 'normal'
+    panel.classList.toggle('critical', state === 'critical')
+    panel.classList.toggle('warning', state === 'warning')
+    lampText.textContent = { normal: 'ნორმაშია', warning: 'გაფრთხილება', critical: 'კრიტიკული' }[state]
+    vib.textContent = v.toFixed(1) + ' g'
+    snd.textContent = Math.round(62 + v * 3.2) + ' დბ'
+    tmp.textContent = Math.round(54 + Math.max(0, v - 2.2) * 2.5) + ' °C'
+  }
+
+  function step() {
+    tick++
+    if (tick % 40 === 0 && !jam) jam = 1
+    let next
+    if (jam > 0) {
+      jam++
+      next = jam < 6 ? 2.4 + jam * 1.1 : jam < 14 ? 7.2 + (Math.random() - .5) * .8 : 2.4
+      if (jam >= 14) jam = 0
+    } else {
+      next = 2.2 + (Math.random() - .5) * .5
+    }
+    values.shift(); values.push(next)
+    draw()
+  }
+
+  document.getElementById('shake').addEventListener('click', () => {
+    if (!jam) jam = 1
+    if (still) for (let i = 0; i < 8; i++) step()
+  })
+  draw()
+  if (!still) setInterval(step, 450)
+})()
+
+// Devices and solutions: tabs with arrow-key support, one group per tablist
+document.querySelectorAll('[role=tablist]').forEach(list => {
+  const tabs = [...list.querySelectorAll('[role=tab]')]
+  function select(tab) {
+    tabs.forEach(t => {
+      const on = t === tab
+      t.setAttribute('aria-selected', on)
+      t.tabIndex = on ? 0 : -1
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on
+    })
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => select(tab))
+    tab.addEventListener('keydown', e => {
+      const move = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+      if (!move) return
+      const next = tabs[(i + move + tabs.length) % tabs.length]
+      select(next); next.focus()
+    })
+  })
+})
+
+// Step 1: the AI reply types itself once it scrolls into view
+;(() => {
+  const el = document.getElementById('typed')
+  const text = 'გირჩევთ ორს: TaktiQ Thermo თერმოწყვილით ციკლონის გარსზე — ჩაკეტვას ტემპერატურა ადრე ამხელს; და TaktiQ Motor მაგნიტით ვენტილატორის საკისარზე. ორივე მონტაჟდება ხაზის გაჩერების გარეშე.'
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = text; el.classList.remove('typing'); return }
+  new IntersectionObserver((entries, observer) => {
+    if (!entries[0].isIntersecting) return
+    observer.disconnect()
+    let i = 0
+    const timer = setInterval(() => {
+      el.textContent = text.slice(0, ++i)
+      if (i >= text.length) { clearInterval(timer); el.classList.remove('typing') }
+    }, 22)
+  }, { threshold: .5 }).observe(el)
+})()
+</script>
+</body>
+</html>

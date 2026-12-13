@@ -1,0 +1,74 @@
+.devices-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-inline: auto;
+  padding: var(--panel-gap);
+  max-width: 1440px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.devices-page h2 { font-size: 16px; font-weight: 500; }
+
+/* Device cards that open the device's log: the title button covers the whole card */
+.device.openable { transition: border-color .15s, transform .15s; }
+.device.openable:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+.device-open { font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.device-open::after { content: ''; position: absolute; inset: 0; border-radius: 14px; }
+.device-open:focus-visible { outline: none; }
+.device-open:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.back-link { align-self: start; display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 13px; }
+.back-link:hover { color: var(--text); }
+.log-title { gap: 12px; flex-wrap: wrap; }
+.log-title h2 { font-size: 22px; letter-spacing: -.2px; }
+
+.day-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--text-3); }
+.day-chips svg { margin-right: 4px; }
+.day-chips button {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 12.5px;
+}
+.day-chips button:hover { color: var(--text); border-color: var(--line-strong); }
+.day-chips button[aria-pressed=true] {
+  color: var(--text);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+.log-summary { display: flex; flex-wrap: wrap; gap: 20px; color: var(--text-2); font-size: 13px; }
+.log-summary span { display: inline-flex; align-items: center; gap: 6px; }
+.log-summary b { color: var(--text); font-weight: 500; }
+.log-summary .dot { width: 8px; height: 8px; background: var(--status); }
+
+.downtime { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 13px; color: var(--text-2); border-color: var(--warning-line); }
+.downtime svg { color: var(--warning-ink); flex-shrink: 0; }
+.downtime b { color: var(--text); font-weight: 500; }
+
+.log-card { min-width: 0; }
+.log-card h3 { padding: 16px 18px 12px; font-size: 14px; font-weight: 500; }
+.log-card h3 svg { color: var(--text-3); }
+.log-loading { height: 320px; }
+.log-scroll { overflow-x: auto; }
+.log-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.log-table th {
+  text-align: start;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--text-3);
+  padding: 8px 18px;
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
+}
+.log-table td { padding: 9px 18px; border-top: 1px solid var(--line); white-space: nowrap; }
+.log-table time { color: var(--text-2); }
+.log-table tr.warning { background: color-mix(in srgb, var(--status) 7%, transparent); }
+.log-table tr.critical { background: color-mix(in srgb, var(--status) 9%, transparent); }
+.log-table td.note { white-space: normal; min-width: 220px; color: var(--text-2); }
+.log-table td.note svg { display: inline; vertical-align: -2px; margin-right: 6px; color: var(--status); }
+.log-card .empty { padding: 8px 18px 20px; }
+.log-card .more { padding: 12px 18px 16px; }

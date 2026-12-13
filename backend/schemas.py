@@ -65,6 +65,34 @@ class DashboardResponse(ContractModel):
     recent_alerts: list[DashboardAlert]
 
 
+class DeviceLogDevice(ContractModel):
+    id: str
+    name_ka: str
+
+
+class DeviceLogEntry(ContractModel):
+    time: str
+    vibration: float
+    sound_db: float
+    temperature: float
+    severity: Severity
+    message_ka: str | None
+
+
+class DeviceLogDowntime(ContractModel):
+    started_at: str
+    ended_at: str
+    reason_ka: str
+
+
+class DeviceLogResponse(ContractModel):
+    device: DeviceLogDevice
+    date: str
+    days: list[str]
+    entries: list[DeviceLogEntry]
+    downtime: list[DeviceLogDowntime]
+
+
 class BuilderRequest(ContractModel):
     prompt_ka: NonEmptyText
 
@@ -78,7 +106,7 @@ class Sensor(ContractModel):
 class Enclosure(ContractModel):
     material: NonEmptyText
     dimensions_mm: NonEmptyText
-    formwright_url: Literal["https://formwright.axo.kz/"]
+    formwright_url: NonEmptyText
 
 
 class BuilderResponse(ContractModel):

@@ -1,49 +1,83 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import {
-  Activity, AudioLines, Bell, ChevronLeft, ChevronRight, CircleAlert, Cpu,
-  Gauge, Radio, Thermometer, TriangleAlert, Wallet, Waves,
+  Activity, AudioLines, Bell, ChevronLeft, ChevronRight, CircleAlert, Cpu, Factory,
+  Gauge, HeartPulse, Radio, Thermometer, TriangleAlert, UsersRound, Wallet, Waves, Wrench,
 } from 'lucide-react'
 import { gel, localized } from './content'
+import './roles/roles.css'
 
 const Trend = lazy(() => import('./Trend'))
+// Role views run on sample cement-plant data; the live view and the map pins use the real feed.
+const roles = [
+  { id: 'live', label: 'ცოცხალი ხედი', icon: Activity },
+  { id: 'manager', label: 'ქარხნის მენეჯერი', icon: Factory, view: lazy(() => import('./roles/Manager')) },
+  { id: 'reliability', label: 'საიმედოობის ინჟინერი', icon: HeartPulse, view: lazy(() => import('./roles/Reliability')) },
+  { id: 'maintenance', label: 'მექანიკოსი', icon: Wrench, view: lazy(() => import('./roles/Maintenance')) },
+  { id: 'shift', label: 'ცვლის უფროსი', icon: UsersRound, view: lazy(() => import('./roles/Shift')) },
+]
+
+function roleFromHash() {
+  const id = location.hash.split('/')[1]
+  return roles.some(role => role.id === id) ? id : 'live'
+}
+
+function RoleTabs({ role, open }) {
+  const list = useRef(null)
+  function move(event, index) {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
+    if (!step) return
+    const next = roles[(index + step + roles.length) % roles.length]
+    open(next.id)
+    list.current.querySelector('#tab-' + next.id).focus()
+  }
+  return <div className="role-tabs" role="tablist" aria-label="დეშბორდის ხედები" ref={list}>
+    {roles.map((item, index) => <button key={item.id} id={'tab-' + item.id} role="tab"
+      aria-selected={role === item.id} aria-controls="role-panel" tabIndex={role === item.id ? 0 : -1}
+      onClick={() => open(item.id)} onKeyDown={event => move(event, index)}>
+      <item.icon size={16}/>{item.label}
+    </button>)}
+  </div>
+}
 const names = { normal: 'ნორმაშია', warning: 'გაფრთხილება', critical: 'კრიტიკული' }
 const images = { 'cyclone-01': 'cyclone', 'reducer-02': 'reducer', 'packaging-03': 'packaging' }
 
 function KPIs({ kpis }) {
   const cards = [
-    [Radio, 'აქტიური სენსორები', kpis.active_devices, 'green'],
-    [Gauge, 'ეფექტიანობა', kpis.uptime_percent + '%', 'blue'],
-    [Bell, 'დღევანდელი განგაშები', kpis.alerts_today, 'orange'],
-    [Wallet, 'სავარაუდო დანაკარგი', gel(kpis.estimated_loss_gel), 'violet'],
+    [Radio, 'აქტიური სენსორები', kpis.active_devices],
+    [Gauge, 'ეფექტიანობა', kpis.uptime_percent + '%'],
+    [Bell, 'დღევანდელი განგაშები', kpis.alerts_today],
+    [Wallet, 'სავარაუდო დანაკარგი', gel(kpis.estimated_loss_gel)],
   ]
   return <div className="kpis grid grid-cols-2 gap-3">
-    {cards.map(([Icon, title, value, color]) => <section key={title} className="surface kpi">
-      <h3 className="flex items-center"><Icon size={17} className={color} />{title}</h3>
+    {cards.map(([Icon, title, value]) => <section key={title} className="surface kpi">
+      <h3 className="flex items-center"><Icon size={16} />{title}</h3>
       <strong>{value}</strong>
     </section>)}
   </div>
 }
 
-function deviceName(name) {
+export function deviceName(name) {
   if (name === 'string') return 'დამატებითი სენსორი'
   return name.split(' (')[0]
 }
 
-function Status({ status }) {
+export function Status({ status }) {
   return <span className={'status ' + status}><span className="dot"/>{names[status]}</span>
 }
 
-function Device({ device }) {
+// With onOpen the whole card is one click target (the title button stretches over it).
+export function Device({ device, onOpen }) {
   const art = images[device.id]
-  return <article className={'surface device ' + device.status}>
-    <h3 title={device.name_ka}>{deviceName(device.name_ka)}</h3>
+  const name = deviceName(device.name_ka)
+  return <article className={'surface device ' + device.status + (onOpen ? ' openable' : '')}>
+    <h3 title={device.name_ka}>{onOpen ? <button className="device-open" onClick={onOpen}>{name}</button> : name}</h3>
     <Status status={device.status}/>
     <div className="device-details flex items-center">
       {art ? <div className={'machine ' + art} aria-hidden="true"/> : <Cpu className="machine"/>}
       <div className="measures">
-        <span title="ვიბრაცია"><Waves className="violet"/>{device.vibration} g</span>
-        <span title="ხმაური"><AudioLines className="blue"/>{device.sound_db} დბ</span>
-        <span title="ტემპერატურა"><Thermometer className="orange"/>{device.temperature} °C</span>
+        <span title="ვიბრაცია"><Waves/>{device.vibration} g</span>
+        <span title="ხმაური"><AudioLines/>{device.sound_db} დბ</span>
+        <span title="ტემპერატურა"><Thermometer/>{device.temperature} °C</span>
       </div>
     </div>
   </article>
@@ -68,12 +102,24 @@ function Devices({ devices, connection }) {
     <div className="device-grid grid grid-cols-3">
       {devices.slice(first, first + 3).map(device => <Device key={device.id} device={device}/>)}
     </div>
-    {!devices.length && <p className="muted">მოწყობილობები ჯერ არ არის დაკავშირებული.</p>}
+    {!devices.length && <p className="muted">მოწყობილობები ჯერ არ არის დაკავშირებული</p>}
   </section>
 }
 
-function AlertFeed({ alerts }) {
+// The same alert repeated back to back reads as one row with a count.
+function grouped(alerts) {
+  const rows = []
+  for (const item of alerts) {
+    const last = rows.at(-1)
+    if (last && last.message_ka === item.message_ka && last.severity === item.severity) last.count += 1
+    else rows.push({ ...item, count: 1 })
+  }
+  return rows
+}
+
+function AlertFeed({ alerts: all }) {
   const [more, setMore] = useState(false)
+  const alerts = grouped(all)
   return <section className="surface alert-feed">
     <div className="flex items-center justify-between">
       <h2 className="flex items-center gap-2"><Bell size={16}/>ბოლო განგაშები</h2>
@@ -88,22 +134,42 @@ function AlertFeed({ alerts }) {
         ? message.split(item.device_name_ka).pop().replace(/^[“\s:—–-]+/, '') : message
       return <div className={'alert-row ' + item.severity} key={item.id} title={message}>
         <Icon size={16}/>
-        <span className="alert-text"><strong>{deviceName(item.device_name_ka)}</strong> — {detail}</span>
+        <span className="alert-text"><strong>{deviceName(item.device_name_ka)}</strong> — {detail}
+          {item.count > 1 && <span className="repeat"> · {item.count}-ჯერ</span>}</span>
         <Status status={item.severity}/>
         <time>{item.timestamp}</time>
       </div>
     })}
-    {!alerts.length && <p className="muted py-4">განგაშები არ დაფიქსირებულა.</p>}
+    {!alerts.length && <p className="muted py-4">განგაშები არ დაფიქსირებულა</p>}
   </section>
 }
 
-export default function Dashboard({ data, connection }) {
+function Live({ data, connection, theme }) {
   return <div className="dashboard mx-auto flex flex-col">
     <KPIs kpis={data.kpis}/>
     <Devices devices={data.devices} connection={connection}/>
-    <Suspense fallback={<div className="surface trend animate-pulse"/>}>
-      <Trend readings={data.recent_telemetry}/>
+    <Suspense fallback={<div className="surface trend"/>}>
+      <Trend readings={data.recent_telemetry} theme={theme}/>
     </Suspense>
     <AlertFeed alerts={data.recent_alerts}/>
   </div>
+}
+
+export default function Dashboard({ data, connection, theme }) {
+  const [role, setRole] = useState(roleFromHash)
+  function open(id) {
+    setRole(id)
+    history.replaceState(null, '', '#dashboard' + (id === 'live' ? '' : '/' + id))
+  }
+  const View = roles.find(item => item.id === role).view
+  return <>
+    <RoleTabs role={role} open={open}/>
+    <div id="role-panel" role="tabpanel" aria-labelledby={'tab-' + role}>
+      {View
+        ? <Suspense fallback={<div className="role-loading"/>}>
+          <View devices={data.devices} theme={theme} openRole={open}/>
+        </Suspense>
+        : <Live data={data} connection={connection} theme={theme}/>}
+    </div>
+  </>
 }

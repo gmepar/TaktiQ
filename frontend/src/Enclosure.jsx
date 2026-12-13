@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { Box, ExternalLink, Move3d, RotateCcw, Wifi } from 'lucide-react'
 
-const formwright = 'https://formwright.axo.kz/'
 const initialView = { tilt: 52, spin: -29 }
+
+// A finished Formwright run (board, case, quote) for the demo: opens at once, no AI call on stage
+const formwrightBase = (import.meta.env.VITE_FORMWRIGHT_URL || 'http://localhost:5400/').replace(/\/+$/, '')
+const readyDesign = formwrightBase + '/d/' + (import.meta.env.VITE_FORMWRIGHT_DEMO_RUN || 'p_1f691321a36e4bc1') + '?lang=en'
 
 // Each side is hinged around the face of the case. All axes share the same scale.
 function Model({ dimensions, mcu }) {
@@ -64,18 +67,21 @@ function Model({ dimensions, mcu }) {
 }
 
 export default function Enclosure({ enclosure, mcu }) {
-  const [editor, setEditor] = useState(false)
+  const [mode, setMode] = useState('case')
+  const formwright = enclosure.formwright_url
   return <section className="surface enclosure">
     <h2><Box size={17}/>კორპუსის 3D მოდელი</h2>
     <p>{enclosure.material} · {enclosure.dimensions_mm.replace(/[xX]/g, ' × ')} მმ</p>
     <div className="modes">
-      <button aria-pressed={!editor} onClick={() => setEditor(false)}>კორპუსი</button>
-      <button aria-pressed={editor} onClick={() => setEditor(true)}>Formwright-ის რედაქტორი</button>
+      <button aria-pressed={mode === 'case'} onClick={() => setMode('case')}>კორპუსი</button>
+      <button aria-pressed={mode === 'ready'} onClick={() => setMode('ready')}>მზა დიზაინი</button>
+      <button aria-pressed={mode === 'editor'} onClick={() => setMode('editor')}>Formwright-ის რედაქტორი</button>
     </div>
-    {!editor && <Model dimensions={enclosure.dimensions_mm} mcu={mcu}/>}
-    <iframe hidden={!editor} loading="lazy" src={formwright} title="კორპუსის ინტერაქტიული 3D სტუდია" allowFullScreen/>
+    {mode === 'case' && <Model dimensions={enclosure.dimensions_mm} mcu={mcu}/>}
+    {mode === 'ready' && <iframe src={readyDesign} title="AI-ს მიერ დაპროექტებული სენსორი: დაფა, კორპუსი, ფასი" allowFullScreen/>}
+    {mode === 'editor' && <iframe src={formwright} title="კორპუსის ინტერაქტიული 3D სტუდია" allowFullScreen/>}
     <a className="secondary mt-4 w-full" href={formwright} target="_blank" rel="noopener noreferrer">
-      გახსენი Formwright 3D სტუდიაში <ExternalLink size={15}/>
+      დააპროექტე Formwright-ში <ExternalLink size={15}/>
     </a>
   </section>
 }

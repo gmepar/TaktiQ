@@ -1,21 +1,23 @@
 from contextlib import asynccontextmanager
+from datetime import date
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .analytics import chat
 from .builder import generate
-from .database import get_dashboard, init_db, record_telemetry, simulate_anomaly
+from .database import get_dashboard, get_device_log, init_db, record_telemetry, simulate_anomaly
 from .schemas import (
     AnalyticsRequest,
     AnalyticsResponse,
     BuilderRequest,
     BuilderResponse,
     DashboardResponse,
+    DeviceLogResponse,
     SimulationRequest,
     SimulationResponse,
     TelemetryRequest,
@@ -59,6 +61,14 @@ def telemetry(payload: TelemetryRequest):
 @app.get("/api/dashboard", response_model=DashboardResponse)
 def dashboard():
     return get_dashboard()
+
+
+@app.get("/api/devices/{device_id}/log", response_model=DeviceLogResponse)
+def device_log(device_id: str, date: date | None = None):
+    log = get_device_log(device_id, date.isoformat() if date else None)
+    if log is None:
+        raise HTTPException(status_code=404, detail="device not found")
+    return log
 
 
 @app.post("/api/builder/generate", response_model=BuilderResponse)

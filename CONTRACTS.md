@@ -72,7 +72,7 @@ Response JSON:
   "enclosure": {
     "material": "PETG (მტვერგამძლე IP65)",
     "dimensions_mm": "85x55x35",
-    "formwright_url": "https://formwright.axo.kz/"
+    "formwright_url": "http://localhost:5400/?device=მინდა+ციკლონზე..."
   },
   "trigger_rules_ka": ["ვიბრაცია > 6.5g -> მყისიერი განგაში"],
   "estimated_total_gel": 165,
@@ -94,3 +94,20 @@ Response JSON:
 Backup trigger for live demo. Injects a critical spike into `cyclone-01` and creates an alert.
 Request JSON: { "device_id": "cyclone-01", "type": "jam" | "overheat" | "reset" }
 Response JSON: { "status": "simulated", "alert": true }
+
+### 6. GET /api/devices/{device_id}/log?date=YYYY-MM-DD
+One device's readings for one day, newest first (Devices page). `date` is optional: without it the latest day with readings is returned. Unknown device → 404, malformed date → 422.
+Response JSON:
+{
+  "device": { "id": "cyclone-01", "name_ka": "ციკლონი #1 (ცემენტის ხაზი)" },
+  "date": "2026-12-13",
+  "days": ["2026-12-13", "2026-12-12"],
+  "entries": [
+    { "time": "14:05:00", "vibration": 6.8, "sound_db": 87.1, "temperature": 71.2,
+      "severity": "critical", "message_ka": "კრიტიკული განგაში მოწყობილობაზე „...“ — ..." }
+  ],
+  "downtime": [
+    { "started_at": "2026-12-10T08:40:00", "ended_at": "2026-12-10T11:10:00", "reason_ka": "..." }
+  ]
+}
+`message_ka` is null for normal readings.
