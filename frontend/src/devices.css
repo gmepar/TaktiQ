@@ -183,3 +183,20 @@
 
 .legend .limit-key { display: inline-flex; align-items: center; gap: 6px; color: var(--text-3); font-size: 12px; }
 .legend .limit-key i { width: 16px; border-top: 2px dashed; }
+.add-device {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  min-height: 160px; border: 1.5px dashed var(--line-strong, var(--line)); border-radius: 14px;
+  color: var(--text-2); font-size: 13px; font-weight: 500; background: transparent;
+  transition: color .15s, border-color .15s, background-color .15s;
+}
+.add-device svg { color: var(--accent); }
+.add-device:hover { color: var(--text); border-color: var(--accent); background: var(--raised); }
+.add-device:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.add-device-dialog {
+  width: min(460px, calc(100vw - 32px)); padding: 20px; border: 1px solid var(--line); border-radius: 14px;
+  background: var(--surface, var(--bg)); color: var(--text); margin: auto;
+}
+.add-device-dialog::backdrop { background: #0006; }
+.add-device-dialog h2 { font-size: 15px; font-weight: 600; }
+.add-device-dialog ol { margin: 14px 0 18px; padding-inline-start: 20px; list-style: decimal; display: grid; gap: 10px; font-size: 13px; line-height: 1.5; color: var(--text-2); }
+.add-device-dialog code { padding: 1px 6px; border-radius: 6px; background: var(--raised); color: var(--text); font-size: 12px; }

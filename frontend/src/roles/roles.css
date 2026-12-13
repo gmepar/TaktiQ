@@ -144,7 +144,6 @@
 .fail-note { margin-top: 14px; font-size: 13px; line-height: 1.6; color: var(--text-2); }
 .fail-note b { font-weight: 500; color: var(--negative); }
 .health-chart { height: 300px; }
-.spectrum-chart { height: 250px; }
 .chart-tip { padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 10px; font-size: 12px; line-height: 1.7; color: var(--text); background: var(--tooltip); }
 .life { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
 .life li { position: relative; padding-top: 26px; }

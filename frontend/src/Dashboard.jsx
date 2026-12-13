@@ -143,12 +143,12 @@ function AlertFeed({ alerts: all }) {
 }
 
 const tabs = [
-  { id: 'map', label: 'ქარხნის რუკა', icon: MapIcon },
   { id: 'devices', label: 'მოწყობილობები', icon: Boxes },
+  { id: 'map', label: 'ქარხნის რუკა', icon: MapIcon },
   { id: 'alerts', label: 'ბოლო განგაშები', icon: Bell },
 ]
 
-// Monitoring: the KPIs on top, then one tab at a time (map, devices, alerts).
+// Monitoring: the KPIs on top, then one tab at a time (devices, map, alerts).
 function Live({ data, connection, theme, openDevice, openRole }) {
   const [tab, setTab] = useState(tabs[0].id)
   return <div className="dashboard mx-auto flex flex-col">

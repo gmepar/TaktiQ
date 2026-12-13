@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Boxes, CalendarClock, Check, Gauge, Menu, Moon, PanelLeftClose, PanelLeftOpen, Settings, Sun, MessageSquareText,
+  Boxes, Calculator, CalendarClock, Check, Gauge, Menu, Moon, PanelLeftClose, PanelLeftOpen, Settings, Sun, MessageSquareText,
   TriangleAlert, Volume2, VolumeX, Wallet, X,
 } from 'lucide-react'
 import { ask, useMonitoring } from './api'
@@ -11,6 +11,7 @@ import Dashboard, { roles } from './Dashboard'
 import Devices from './Devices'
 import Finance from './Finance'
 import Forecast from './Forecast'
+import Simulation from './roles/Simulation'
 
 const compactLayout = window.matchMedia('(max-width: 1000px)')
 // Shown at the bottom of the sidebar; a placeholder until the app has sign-in.
@@ -24,6 +25,7 @@ const views = [
   { id: 'dashboard', icon: Gauge, title: 'მონიტორინგი' },
   { id: 'devices', icon: Boxes, title: 'მოწყობილობები' },
   { id: 'forecast', icon: CalendarClock, title: 'პროგნოზი' },
+  { id: 'simulation', icon: Calculator, title: 'პრობლემების სიმულაცია' },
   { id: 'finance', icon: Wallet, title: 'ფინანსური მიმოხილვა' },
   { id: 'chat', icon: MessageSquareText, title: 'AI ასისტენტი' },
 ]
@@ -256,6 +258,8 @@ function App() {
               ? <Finance/>
               : view === 'forecast'
               ? <Forecast devices={data.devices}/>
+              : view === 'simulation'
+              ? <Simulation onNotify={setNotice}/>
               : <Devices devices={data.devices} connection={connection} theme={theme} selected={deviceId} open={openDevice}/>}
           </div>
         </main>}

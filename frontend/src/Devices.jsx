@@ -1,5 +1,5 @@
-import { lazy, Suspense, useState } from 'react'
-import { ArrowLeft, AudioLines, CalendarDays, CircleAlert, Clock, Fingerprint, ScrollText, Siren, SlidersHorizontal, Thermometer, TriangleAlert, Wallet, Waves } from 'lucide-react'
+import { lazy, Suspense, useRef, useState } from 'react'
+import { ArrowLeft, AudioLines, Plus, X, CalendarDays, CircleAlert, Clock, Fingerprint, ScrollText, Siren, SlidersHorizontal, Thermometer, TriangleAlert, Wallet, Waves } from 'lucide-react'
 import { saveDeviceLimits, useDeviceHistory, useDeviceLog } from './api'
 import { gel, localized } from './content'
 import { Device, DevicePicture, Status, deviceName } from './Dashboard'
@@ -22,6 +22,29 @@ const shiftDay = (day, offset) => new Date(Date.parse(day + 'T00:00:00Z') + offs
 // '2026-12-07T14' → '07.12 14:00', '2026-12-07' → '07.12'
 const pointLabel = time => time.slice(8, 10) + '.' + time.slice(5, 7) + (time.length > 10 ? ' ' + time.slice(11, 13) + ':00' : '')
 
+// There is no manual registration: a device appears once its sensor sends the first reading.
+function AddDevice() {
+  const dialog = useRef(null)
+  return <>
+    <button type="button" className="add-device" onClick={() => dialog.current.showModal()}>
+      <Plus size={22}/>ახალი მოწყობილობა
+    </button>
+    <dialog ref={dialog} className="add-device-dialog" aria-labelledby="add-device-title"
+      onClick={event => event.target === dialog.current && dialog.current.close()}>
+      <div className="flex items-center justify-between">
+        <h2 id="add-device-title">ახალი მოწყობილობის დამატება</h2>
+        <button type="button" className="icon-button" aria-label="დახურვა" onClick={() => dialog.current.close()}><X size={18}/></button>
+      </div>
+      <ol>
+        <li>დაამაგრეთ TaktiQ სენსორი დანადგარზე და ჩართეთ კვება.</li>
+        <li>დააკავშირეთ სენსორი ქარხნის Wi-Fi ქსელთან და მიუთითეთ სერვერის მისამართი: <code>{location.origin}</code></li>
+        <li>პირველივე მონაცემის მიღებისას მოწყობილობა ავტომატურად გამოჩნდება ამ სიაში.</li>
+      </ol>
+      <div className="limits-actions"><button type="button" className="primary" onClick={() => dialog.current.close()}>გასაგებია</button></div>
+    </dialog>
+  </>
+}
+
 function DeviceList({ devices, connection, open }) {
   return <div className="devices-page">
     <div className="section-title flex items-center">
@@ -30,8 +53,8 @@ function DeviceList({ devices, connection, open }) {
     </div>
     <div className="device-grid grid grid-cols-3">
       {devices.map(device => <Device key={device.id} device={device} onOpen={() => open(device.id)}/>)}
+      <AddDevice/>
     </div>
-    {!devices.length && <p className="muted">მოწყობილობები ჯერ არ არის დაკავშირებული</p>}
   </div>
 }
 

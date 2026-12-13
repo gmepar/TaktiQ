@@ -69,18 +69,6 @@ export const health = (() => {
   })
   return rows
 })()
-export const spectrum = (() => {
-  const r = random(11)
-  const rows = []
-  for (let f = 0; f <= 6000; f += 20) {
-    let a = .0015 + r() * .0022
-    if (f >= 2000 && f <= 3000) a += .004 + (r() > .55 ? r() * .024 : r() * .006)
-    else if (f > 3400 && f < 4800) a += r() * (r() > .8 ? .011 : .004)
-    if (f < 120 && f % 40 === 0) a += .006
-    rows.push({ f, a: Math.round(a * 10000) / 10000 })
-  }
-  return rows
-})()
 export const lifecycle = [
   { when: '4 დეკ, 09:12', kind: 'alarm', title: 'განგაში: ვიბრაციის პიკი გაიზარდა', who: 'TaktiQ Motor · TQ-M-0142' },
   { when: '7 დეკ, 14:30', kind: 'ai', title: 'AI დიაგნოზი: შიდა რგოლის ცვეთა, ადრეული ეტაპი', who: 'სიხშირე 2–3 კჰც, 9-ჯერ ნორმაზე მეტი' },

@@ -1,6 +1,6 @@
-import { AudioWaveform, CircleAlert, Clock, Cog, GitCommitHorizontal, HeartPulse, Radio, Thermometer, Waves } from 'lucide-react'
-import { Area, AreaChart, CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { health, insights, lifecycle, spectrum } from './data'
+import { CircleAlert, Clock, Cog, GitCommitHorizontal, HeartPulse, Radio, Thermometer, Waves } from 'lucide-react'
+import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { health, insights, lifecycle } from './data'
 import { Panel, StatusTag, chartColors, num } from './ui'
 
 const zones = [
@@ -36,24 +36,6 @@ function HealthChart({ theme }) {
   </div>
 }
 
-function Spectrum({ theme }) {
-  const c = chartColors(theme)
-  return <div className="spectrum-chart">
-    <ResponsiveContainer>
-      <AreaChart data={spectrum} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
-        <ReferenceArea x1={2000} x2={3000} fill={c.bad} fillOpacity={.12} stroke="none"
-          label={{ value: 'საკისარი, 9× ნორმაზე', position: 'insideTop', fill: c.bad, fontSize: 11 }}/>
-        <CartesianGrid stroke={c.grid} vertical={false}/>
-        <XAxis dataKey="f" type="number" domain={[0, 6000]} ticks={[0, 1000, 2000, 3000, 4000, 5000, 6000]}
-          tickFormatter={value => value ? value / 1000 + ' კჰც' : '0'} tick={{ fill: c.tick, fontSize: 11 }} tickLine={false} axisLine={{ stroke: c.line }}/>
-        <YAxis domain={[0, .035]} ticks={[0, .01, .02, .03]} tick={{ fill: c.tick, fontSize: 11 }} tickLine={false} axisLine={false}/>
-        <Tooltip content={<Tip unit="g" labelPrefix="ჰც "/>} cursor={{ stroke: c.soft }}/>
-        <Area dataKey="a" type="linear" stroke={c.ink} strokeWidth={1} fill={c.ink} fillOpacity={.16} isAnimationActive={false}/>
-      </AreaChart>
-    </ResponsiveContainer>
-  </div>
-}
-
 // Engineer page, first part: diagnostics of the selected machine (renders into the page's grid)
 export default function Reliability({ theme }) {
   return <>
@@ -85,10 +67,6 @@ export default function Reliability({ theme }) {
     </Panel>
     <Panel className="full" title="ჯანმრთელობის ტრენდი" icon={HeartPulse} aside="ID ვენტილატორი · ბოლო 14 დღე">
       <HealthChart theme={theme}/>
-    </Panel>
-    <Panel className="full" title="სპექტრული ანალიზი" icon={AudioWaveform} aside="აჩქარება, g · სიხშირე, ჰც">
-      <p className="fail-note lead">2–3 კჰც ზოლში საკისრის სიხშირის ამპლიტუდა <b>9-ჯერ მეტია</b> ნორმალურ მუშაობაზე.</p>
-      <Spectrum theme={theme}/>
     </Panel>
     <Panel className="full" title="დაზიანების ისტორია" icon={GitCommitHorizontal} aside="განგაშიდან შეკეთებამდე, ერთ ხაზზე">
       <ol className="life">
