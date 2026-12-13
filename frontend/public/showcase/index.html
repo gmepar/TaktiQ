@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TaktiQ — ნებისმიერი ძველი დანადგარი ჭკვიანი ხდება</title>
-<meta name="description" content="ხუთი მზა TaktiQ მოწყობილობა ძველი დანადგარისთვის: ვიბრაცია, დენი, ტემპერატურა, ჰაერი და არსებული ხელსაწყოები. გაფრთხილებები ქართულად.">
+<title>TaktiQ — 100% პროგრამული AI პლატფორმა ქარხნის მონიტორინგისთვის</title>
+<meta name="description" content="Zero-Hardware საწარმოო AI პლატფორმა: ცოცხალი აკუსტიკური სკანირება ნებისმიერი მიკროფონით, არსებული მონაცემების ანალიზი და What-If ფინანსური გადაწყვეტილებების სიმულატორი ქართულად.">
 <link rel="icon" href="data:,">
 <style>
 @font-face { font-family: 'Manrope'; src: url('fonts/manrope-latin-wght-normal.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
@@ -174,13 +174,14 @@ h2 { font-size: clamp(28px, 2.8vw, 40px); line-height: 1.25; font-weight: 600; l
 .device { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 40px; padding: 32px; }
 .device[hidden] { display: none; }
 .photo-slot {
-  aspect-ratio: 4 / 3; border-radius: 16px; border: 1px dashed var(--line-strong);
-  background: repeating-linear-gradient(135deg, var(--bg) 0 12px, #eef1f5 12px 24px);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 16px;
+  aspect-ratio: 4 / 3; border-radius: 16px; border: 1px solid var(--line);
+  background: linear-gradient(145deg, var(--ink) 0%, var(--ink-2) 100%);
+  color: var(--ink-text);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 24px;
 }
-.photo-slot b { font-weight: 500; font-size: 18px; }
-.photo-slot small { font-size: 13px; color: var(--text-3); }
-.photo-slot.small { aspect-ratio: auto; min-height: 140px; border-radius: 12px; }
+.photo-slot b { font-weight: 500; font-size: 18px; color: var(--ink-text); }
+.photo-slot small { font-size: 13px; color: var(--ink-text-2); max-width: 280px; }
+.photo-slot.small { aspect-ratio: auto; min-height: 140px; border-radius: 12px; padding: 18px; }
 .photo-slot.small b { font-size: 15px; }
 .stage-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); }
 .stage-tag::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
@@ -323,7 +324,7 @@ footer span:last-child { margin-left: auto; }
   <div class="wrap">
     <a class="brand" href="#top"><span class="mark"><i></i><i></i><i></i><i></i><i></i></span>TaktiQ</a>
     <div class="links">
-      <a href="#devices">მოწყობილობები</a>
+      <a href="#modules">მოდულები</a>
       <a href="#solutions">გადაწყვეტები</a>
       <a href="#how">როგორ მუშაობს</a>
       <a href="#why">რატომ TaktiQ</a>
@@ -337,23 +338,23 @@ footer span:last-child { margin-left: auto; }
 <header class="hero" id="top">
   <div class="wrap">
     <div>
-      <h1>ნებისმიერი ძველი დანადგარი ჭკვიანი ხდება</h1>
-      <p class="lead">ხუთი მზა მოწყობილობა, ერთი პლატფორმა. ვამაგრებთ მაგნიტით, ელექტროკარადაში ან ზონდით — ხაზის გაჩერების გარეშე. თქვენ კი ხედავთ დანადგარის მუშაობას, გაფრთხილებას ქართულად და დანაკარგს ლარებში.</p>
+      <h1>ჭკვიანი მონიტორინგი და AI გადაწყვეტილებები — ჰარდვეარის გარეშე</h1>
+      <p class="lead">100% პროგრამული საწარმოო AI პლატფორმა. გაუშვით პირველივე დღეს ნებისმიერი სმარტფონის მიკროფონითა და ქარხნის არსებული მონაცემებით — ხაზის გაჩერების, სენსორების შესყიდვისა და მონტაჟის გარეშე.</p>
       <div class="actions">
         <a class="btn primary" href="/#dashboard">ნახეთ ცოცხალი დემო</a>
-        <a class="btn secondary" href="#devices">მოწყობილობები</a>
+        <a class="btn secondary" href="#modules">პროგრამული მოდულები</a>
       </div>
       <div class="facts">
-        <div><strong class="num">5</strong><span>მოწყობილობა, ერთი პლატფორმა</span></div>
-        <div><strong class="num">6</strong><span>დარგი: ცემენტიდან ღვინომდე</span></div>
-        <div><strong class="num">0</strong><span>ხაზის გაჩერება მონტაჟისას</span></div>
+        <div><strong class="num">0 ₾</strong><span>ჰარდვეარის და მონტაჟის ხარჯი</span></div>
+        <div><strong class="num">5 წთ</strong><span>გაშვების დრო ნებისმიერ ბრაუზერში</span></div>
+        <div><strong class="num">100%</strong><span>პროგრამული AI მონიტორინგი</span></div>
       </div>
     </div>
 
     <div class="panel" id="panel" aria-label="ციკლონის ცოცხალი მონიტორინგის მაგალითი">
       <div class="panel-head">
         <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-        <b>ცემენტის ხაზი · TaktiQ Motor</b>
+        <b>ცემენტის ხაზი · Zero-Hardware AI</b>
         <small><span class="live-dot"></span>პირდაპირი</small>
       </div>
       <div class="machine-row">
@@ -369,7 +370,7 @@ footer span:last-child { margin-left: auto; }
         </div>
       </div>
       <div class="chart">
-        <div class="chart-label"><span>ვიბრაცია, g · ბოლო 30 წამი</span><span>ზღვარი 6.5</span></div>
+        <div class="chart-label"><span>აკუსტიკური ინდექსი, g · ბოლო 30 წამი</span><span>ზღვარი 6.5</span></div>
         <svg viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">
           <line x1="0" x2="300" y1="42" y2="42" stroke="#e5484d" stroke-opacity=".5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
           <path id="area" fill="#ff853e" fill-opacity=".14"/>
@@ -378,12 +379,12 @@ footer span:last-child { margin-left: auto; }
       </div>
       <div class="alert" role="status" aria-live="polite">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-        <div class="calm">ყველა მაჩვენებელი ნორმაშია. გაფრთხილება აქ გამოჩნდება, ავარიამდე</div>
-        <div class="on-alarm"><span>ციკლონი #1 — ვიბრაცია 7.4 g. შესაძლო ჩაკეტვა, შეამოწმეთ ახლავე</span><small>გაეგზავნა ცვლის უფროსს, ქართულად</small></div>
+        <div class="calm">ყველა მაჩვენებელი ნორმაშია. აკუსტიკური ანომალია აქ გამოჩნდება ავარიამდე</div>
+        <div class="on-alarm"><span>ციკლონი #1 — ვიბრაცია 7.4 g. შესაძლო ჩაკეტვა, შეამოწმეთ What-If გეგმა</span><small>გაეგზავნა ცვლის უფროსს, ქართულად</small></div>
       </div>
       <div class="panel-foot">
-        <button class="btn" id="shake" type="button">შეანჯღრიე სენსორი</button>
-        <small>სიმულაცია. ნამდვილი სენსორი — დემოში</small>
+        <button class="btn" id="shake" type="button">ანომალიის სიმულაცია</button>
+        <small>სიმულაცია. ცოცხალი მიკროფონის სკანერი — დემოში</small>
       </div>
     </div>
   </div>
@@ -392,129 +393,129 @@ footer span:last-child { margin-left: auto; }
 <section class="band tight">
   <div class="wrap">
     <p class="eyebrow">პრობლემა</p>
-    <h2>ძველი დანადგარი ჩუმად ფუჭდება</h2>
+    <h2>ძველი დანადგარი ჩუმად ფუჭდება, ჰარდვეარის პროექტები კი თვეობით იწელება</h2>
     <div class="problem">
-      <div class="card"><h3>არ აქვს ციფრული გამოსავალი</h3><p>ქარხნების უმეტესობაში დანადგარები ძველია. არავინ იცის, როდის მუშაობს, როდის დგას და როდის გაფუჭდება.</p></div>
-      <div class="card"><h3>ჩანაწერები ქაღალდზეა</h3><p>გაჩერება ჟურნალში მერე ხვდება, როცა ზარალი უკვე მომხდარია. ტენდენციას ვერავინ ხედავს.</p></div>
-      <div class="card"><h3>ავარია ყოველთვის მოულოდნელია</h3><p>გაჭედილი ციკლონი ნიშნავს გაჩერებულ ხაზს, დაკარგულ პროდუქციას და სახიფათო ხელით წმენდას.</p></div>
+      <div class="card"><h3>ძვირადღირებული რეტროფიტი</h3><p>ტრადიციული IoT სენსორების შესყიდვა, კაბელების გაყვანა და მონტაჟი ათასობით ევროს და ხაზის გაჩერებას მოითხოვს.</p></div>
+      <div class="card"><h3>ჩანაწერები გაფანტულია</h3><p>გაჩერებები ქაღალდის ჟურნალში ან Excel-ში ხვდება მხოლოდ მას შემდეგ, რაც ფინანსური ზარალი უკვე დადგა.</p></div>
+      <div class="card"><h3>გადაწყვეტილება ბრმად მიიღება</h3><p>როცა დანადგარი ხმაურობს, მენეჯერმა არ იცის: ახლა გააჩეროს, 70%-ზე გადაიყვანოს თუ გარისკოს და ვადები ჩაშალოს.</p></div>
     </div>
     <div class="contrast">
-      <div><strong class="num">€50 000+</strong><span>ერთი „დიდი გამოსწორება“ ცემენტის ქარხნის საკუთარ სიაში</span></div>
-      <div><strong class="num">≈75 ₾</strong><span>სენსორი, რომელიც გაფრთხილებს მანამდე, სანამ პრობლემა ავარიად იქცევა</span></div>
+      <div><strong class="num">€50 000+</strong><span>ერთი დაუგეგმავი ავარია ან მსხვილი ჰარდვეარული სისტემის დანერგვა</span></div>
+      <div><strong class="num">0 ₾ ჰარდვეარი</strong><span>დაიწყეთ დღესვე სმარტფონის მიკროფონით, არსებული მონაცემებითა და AI სიმულატორით</span></div>
     </div>
   </div>
 </section>
 
-<section id="devices">
+<section id="modules">
   <div class="wrap">
-    <p class="eyebrow">მოწყობილობები</p>
-    <h2>ხუთი მოწყობილობა ფარავს ძველი ქარხნის დანადგარების უმეტესობას</h2>
-    <p class="sub">ვიბრაცია, დენი, ტემპერატურა, ჰაერი და დანადგარის არსებული ხელსაწყოები. ერთი ბირთვი, ერთი დეშბორდი, ერთი მონტაჟის წესი.</p>
+    <p class="eyebrow">Zero-Hardware პლატფორმა</p>
+    <h2>ოთხი პროგრამული მოდული — ნულოვანი ჰარდვეარი, მყისიერი შედეგი</h2>
+    <p class="sub">აკუსტიკური FFT დიაგნოსტიკა, არსებული საწარმოო მონაცემების ინტეგრაცია, ფინანსური What-If ოპტიმიზაცია და ქართული AI ანალიტიკოსი ერთ სისტემაში.</p>
     <div class="devices">
-      <div class="device-tabs" role="tablist" aria-label="TaktiQ მოწყობილობები">
-        <button role="tab" id="tab-motor" aria-controls="panel-motor" aria-selected="true" tabindex="0"><span class="tab-num">01</span>Motor</button>
-        <button role="tab" id="tab-power" aria-controls="panel-power" aria-selected="false" tabindex="-1"><span class="tab-num">02</span>Power</button>
-        <button role="tab" id="tab-thermo" aria-controls="panel-thermo" aria-selected="false" tabindex="-1"><span class="tab-num">03</span>Thermo</button>
-        <button role="tab" id="tab-air" aria-controls="panel-air" aria-selected="false" tabindex="-1"><span class="tab-num">04</span>Air</button>
-        <button role="tab" id="tab-bridge" aria-controls="panel-bridge" aria-selected="false" tabindex="-1"><span class="tab-num">05</span>Bridge</button>
+      <div class="device-tabs" role="tablist" aria-label="TaktiQ პროგრამული მოდულები">
+        <button role="tab" id="tab-acoustic" aria-controls="panel-acoustic" aria-selected="true" tabindex="0"><span class="tab-num">01</span>აკუსტიკური სკანერი</button>
+        <button role="tab" id="tab-simulator" aria-controls="panel-simulator" aria-selected="false" tabindex="-1"><span class="tab-num">02</span>What-If სიმულატორი</button>
+        <button role="tab" id="tab-ingest" aria-controls="panel-ingest" aria-selected="false" tabindex="-1"><span class="tab-num">03</span>არსებული მონაცემები</button>
+        <button role="tab" id="tab-ai" aria-controls="panel-ai" aria-selected="false" tabindex="-1"><span class="tab-num">04</span>AI ანალიტიკოსი</button>
       </div>
-      <div class="device" role="tabpanel" id="panel-motor" aria-labelledby="tab-motor">
-        <div class="photo-slot" role="img" aria-label="TaktiQ Motor — ფოტო მალე"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><b>TaktiQ Motor</b><small>ფოტო მალე</small></div>
+      <div class="device" role="tabpanel" id="panel-acoustic" aria-labelledby="tab-acoustic">
+        <div class="photo-slot" role="img" aria-label="ცოცხალი აკუსტიკური FFT სკანერი">
+          <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <b>Web Audio API · ცოცხალი FFT</b>
+          <small>სმარტფონის ან ლეპტოპის მიკროფონი → 0–8 კჰც სპექტრი → მყისიერი განგაში დეშბორდზე</small>
+        </div>
         <div class="device-info">
-          <span class="stage-tag now">პროტოტიპი მუშაობს</span>
-          <h3>TaktiQ Motor</h3>
-          <p class="tagline">ბრუნვადი დანადგარის ჯანმრთელობა</p>
-          <p>მაგნიტით მაგრდება საკისრის კორპუსზე და ზომავს ვიბრაციასა და ზედაპირის ტემპერატურას. ადრევე ამჩნევს საკისრის ცვეთას, დისბალანსს, მოშვებულ სამაგრსა და გადატვირთვას — ავარიამდე.</p>
-          <div class="meta"><span class="chip">3-ღერძიანი ვიბრაცია</span><span class="chip">ზედაპირის ტემპერატურა</span><span class="chip">დენის ზონდი (არჩევით)</span></div>
+          <span class="stage-tag now">მუშაობს ცოცხლად დემოში</span>
+          <h3>ცოცხალი აკუსტიკური სკანერი</h3>
+          <p class="tagline">ნებისმიერი სმარტფონი ან ლეპტოპი ხდება დიაგნოსტიკის ხელსაწყო</p>
+          <p>მიიტანეთ ტელეფონი ან პლანშეტი დანადგართან და გაუშვით სკანირება პირდაპირ ბრაუზერში. Web Audio FFT აანალიზებს სიხშირეებს, ითვლის ხმაურის დონეს (დბ) და აკუსტიკურ ვიბრაციას (g), და ანომალიისას ავტომატურად აგზავნის განგაშს მთავარ დეშბორდსა და ქარხნის რუკაზე.</p>
+          <div class="meta"><span class="chip">0 ₾ ჰარდვეარი</span><span class="chip">რეალური დროის FFT</span><span class="chip">საკისრის და გაჭედვის ამოცნობა</span></div>
           <dl>
-            <div><dt>სად მაგრდება</dt><dd>მაგნიტი ან ხრახნი საკისრის კორპუსზე</dd></div>
-            <div><dt>დანადგარები</dt><dd>ტუმბო, ვენტილატორი, რედუქტორი, მიქსერი, სამსხვრეველა, კონვეიერი, კომპრესორი, ცენტრიფუგა</dd></div>
-            <div><dt>დარგები</dt><dd>ყველა ქარხანა</dd></div>
+            <div><dt>რა სჭირდება</dt><dd>მხოლოდ სმარტფონის, პლანშეტის ან ლეპტოპის ბრაუზერი</dd></div>
+            <div><dt>დანადგარები</dt><dd>ციკლონი, ვენტილატორი, რედუქტორი, ტუმბო, კომპრესორი, შესაფუთი ხაზი</dd></div>
+            <div><dt>გაშვება</dt><dd>1 წუთში — მონტაჟისა და გაჩერების გარეშე</dd></div>
           </dl>
         </div>
       </div>
-      <div class="device" role="tabpanel" id="panel-power" aria-labelledby="tab-power" hidden>
-        <div class="photo-slot" role="img" aria-label="TaktiQ Power — ფოტო მალე"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><b>TaktiQ Power</b><small>ფოტო მალე</small></div>
+      <div class="device" role="tabpanel" id="panel-simulator" aria-labelledby="tab-simulator" hidden>
+        <div class="photo-slot" role="img" aria-label="What-If ფინანსური სიმულატორი და 72-საათიანი Gantt">
+          <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <b>What-If · ₾ ოპტიმიზაცია</b>
+          <small>3 სცენარის შედარება ლარებში + ინტერაქტიული 72-საათიანი Gantt გრაფიკი</small>
+        </div>
         <div class="device-info">
-          <span class="stage-tag first">პირველი რიგი</span>
-          <h3>TaktiQ Power</h3>
-          <p class="tagline">ერთი კარადა — რამდენიმე დანადგარი</p>
-          <p>დენის მომჭერი ზონდები ელექტროკარადაში, ძრავის სადენზე: არც ბურღვა, არც გაჩერება. აჩვენებს, მუშაობს თუ დგას დანადგარი, მუშაობის საათებს, გაჩერებებს, დატვირთვას და ენერგიას ლარებში. ხედავს გაჭედვას, მშრალ სვლასა და გაწყვეტილ ღვედს.</p>
-          <div class="meta"><span class="chip">3–6 დენის ზონდი</span><span class="chip">მუშაობის მდგომარეობა</span><span class="chip">ენერგია, კვტ·სთ → ₾</span></div>
+          <span class="stage-tag now">მუშაობს ცოცხლად დემოში</span>
+          <h3>What-If გადაწყვეტილების სიმულატორი</h3>
+          <p class="tagline">ზუსტი ფინანსური გათვლა ლარებში და შეკვეთების ვადების დაცვა</p>
+          <p>პრობლემის აღმოჩენისას სისტემა დანადგარის საათობრივი ზარალის ტარიფზე დაყრდნობით ადარებს 3 სცენარს: დაუყოვნებლივი გაჩერება, ჭკვიანი 70%-იანი რეჟიმი თავისუფალ ფანჯარაში გადატანილი სერვისით, და რეაგირების გარეშე გაგრძელება. არჩეული გეგმა ცოცხლად აახლებს 72-საათიან Gantt გრაფიკს.</p>
+          <div class="meta"><span class="chip">დაზოგილი ზარალი ₾-ში</span><span class="chip">ვადები დაცულია</span><span class="chip">Human-in-the-loop დამტკიცება</span></div>
           <dl>
-            <div><dt>სად მაგრდება</dt><dd>DIN რელსი ელექტროკარადაში</dd></div>
-            <div><dt>დანადგარები</dt><dd>ნებისმიერი ძრავიანი დანადგარი, რამდენიმე ერთ მოწყობილობაზე</dd></div>
-            <div><dt>დარგები</dt><dd>ყველა ქარხანა</dd></div>
+            <div><dt>რას ითვლის</dt><dd>სავარაუდო ზარალი ლარებში, დაზოგილი თანხა, ავარიის რისკი, კლიენტის ვადები</dd></div>
+            <div><dt>ვისთვისაა</dt><dd>ქარხნის მენეჯერი, მექანიკოსი, წარმოების დაგეგმვის უფროსი</dd></div>
+            <div><dt>შედეგი</dt><dd>7-ჯერ ნაკლები ზარალი და 0 ჩაშლილი შეკვეთა</dd></div>
           </dl>
         </div>
       </div>
-      <div class="device" role="tabpanel" id="panel-thermo" aria-labelledby="tab-thermo" hidden>
-        <div class="photo-slot" role="img" aria-label="TaktiQ Thermo — ფოტო მალე"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><b>TaktiQ Thermo</b><small>ფოტო მალე</small></div>
+      <div class="device" role="tabpanel" id="panel-ingest" aria-labelledby="tab-ingest" hidden>
+        <div class="photo-slot" role="img" aria-label="არსებული საწარმოო მონაცემების ინტეგრაცია">
+          <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <b>PLC · SCADA · CSV · API</b>
+          <small>უერთდება იმ მონაცემებს, რაც ქარხანას უკვე აქვს — დამატებითი ყუთების გარეშე</small>
+        </div>
         <div class="device-info">
-          <span class="stage-tag pilot">პილოტი</span>
-          <h3>TaktiQ Thermo</h3>
-          <p class="tagline">პროცესის ტემპერატურა, −50-დან +1200 °C-მდე</p>
-          <p>2–4 ზონდი: ზუსტი PT100 საკვებისა და ღვინისთვის, თერმოწყვილი 1200 °C-მდე ღუმელისა და ციკლონის გარსისთვის, ციფრული ზონდი სამაცივროსთვის. აფრთხილებს გადახურებასა და გაციებაზე, თავად წერს ტემპერატურის ჟურნალს HACCP-სთვის.</p>
-          <div class="meta"><span class="chip">PT100</span><span class="chip">K-ტიპის თერმოწყვილი</span><span class="chip">ციფრული ზონდი</span></div>
+          <span class="stage-tag first">ღია API მზადაა</span>
+          <h3>არსებული მონაცემების ინტეგრაცია</h3>
+          <p class="tagline">გამოიყენეთ ის სენსორები, PLC და ჟურნალები, რაც უკვე გაქვთ</p>
+          <p>თუ ქარხანას უკვე აქვს PLC, SCADA, სიხშირული გარდამქმნელები ან ცვლის Excel ჟურნალები, TaktiQ იღებს მათ ერთიანი REST API-ით და აერთიანებს ერთიან დღის ჟურნალში, ქარხნის რუკასა და ფინანსურ ანგარიშებში.</p>
+          <div class="meta"><span class="chip">REST / Webhook API</span><span class="chip">არსებული PLC / SCADA</span><span class="chip">Excel / CSV იმპორტი</span></div>
           <dl>
-            <div><dt>სად მაგრდება</dt><dd>ზონდი თერმოჯიბეში, გარსზე ან სამაცივროში</dd></div>
-            <div><dt>დანადგარები</dt><dd>ღუმელი, პასტერიზატორი, საფერმენტაციო ავზი, საყინულე, ციკლონის გარსი, ქვაბი</dd></div>
-            <div><dt>დარგები</dt><dd>საკვები, ხორცი, რძე, ღვინო, საცხობი, ცემენტი</dd></div>
+            <div><dt>ინტეგრაცია</dt><dd>არსებული კონტროლერები, ERP/MES ჟურნალები ან ოპერატორის მობილური შეყვანა</dd></div>
+            <div><dt>ტელემეტრია</dt><dd>დღიური ისტორია, გაჩერებების მიზეზები, ტემპერატურა, ვიბრაცია, ხმაური</dd></div>
+            <div><dt>დარგები</dt><dd>ცემენტი, კვება, სასმელები, ღვინო, საწყობები, შეფუთვა</dd></div>
           </dl>
         </div>
       </div>
-      <div class="device" role="tabpanel" id="panel-air" aria-labelledby="tab-air" hidden>
-        <div class="photo-slot" role="img" aria-label="TaktiQ Air — ფოტო მალე"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><b>TaktiQ Air</b><small>ფოტო მალე</small></div>
-        <div class="device-info">
-          <span class="stage-tag next">შემდეგი</span>
-          <h3>TaktiQ Air</h3>
-          <p class="tagline">ჰაერი, სადაც ხალხი და პროდუქტი დგას</p>
-          <p>ზომავს ტემპერატურას, ტენიანობას, CO₂-სა და მტვერს, აქვს კარის სენსორის შესასვლელი. ღვინის მარანში აფრთხილებს CO₂-ის საშიშ დონეზე, სამაცივროში — ღია კარზე, საცხობში — ტენიანობაზე.</p>
-          <div class="meta"><span class="chip">ტემპერატურა და ტენიანობა</span><span class="chip">CO₂</span><span class="chip">მტვერი PM2.5 / PM10</span><span class="chip">კარის სენსორი</span></div>
-          <dl>
-            <div><dt>სად მაგრდება</dt><dd>კედელი ან ჭერი</dd></div>
-            <div><dt>დანადგარები</dt><dd>ღვინის მარანი, სამაცივრო, საწყობი, მტვრიანი ზონა, საფუებელი კამერა</dd></div>
-            <div><dt>დარგები</dt><dd>ღვინო, საკვები, ცემენტი, საწყობები</dd></div>
-          </dl>
+      <div class="device" role="tabpanel" id="panel-ai" aria-labelledby="tab-ai" hidden>
+        <div class="photo-slot" role="img" aria-label="ქართული AI ოპერაციული ანალიტიკოსი">
+          <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <b>TaktiQ AI · ქართულად</b>
+          <small>კითხვა ბუნებრივ ქართულ ენაზე → ზუსტი პასუხი რეალურ რიცხვებსა და ლარებზე</small>
         </div>
-      </div>
-      <div class="device" role="tabpanel" id="panel-bridge" aria-labelledby="tab-bridge" hidden>
-        <div class="photo-slot" role="img" aria-label="TaktiQ Bridge — ფოტო მალე"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><b>TaktiQ Bridge</b><small>ფოტო მალე</small></div>
         <div class="device-info">
-          <span class="stage-tag next">შემდეგი</span>
-          <h3>TaktiQ Bridge</h3>
-          <p class="tagline">ძველი ხელსაწყოები — ციფრულად</p>
-          <p>კითხულობს იმას, რაც დანადგარს უკვე აქვს: მანომეტრს, დონისა და ხარჯის მზომს, ძველი PLC-ის სიგნალს, პროდუქციის მთვლელს. არჩევით — ულტრაბგერითი ან რადარული დონის ზონდი სილოსისა და ავზისთვის.</p>
-          <div class="meta"><span class="chip">2 × 4–20 mA / 0–10 V</span><span class="chip">2 ციფრული / იმპულსური შესასვლელი</span><span class="chip">1 რელე</span></div>
+          <span class="stage-tag now">მუშაობს ცოცხლად დემოში</span>
+          <h3>ქართული AI ანალიტიკოსი</h3>
+          <p class="tagline">დასვით კითხვა და მიიღეთ კონკრეტული ქმედების გეგმა წამებში</p>
+          <p>AI ანალიტიკოსი პირდაპირ ეყრდნობა ბაზაში შენახულ გაჩერებებს, განგაშებსა და საათობრივ ზარალის ტარიფებს. პასუხობს კითხვებზე: რომელი დანადგარია ყველაზე დიდ რისკში დღეს, სად იკარგება ყველაზე მეტი თანხა და რა ნაბიჯით შევამციროთ თვითღირებულება.</p>
+          <div class="meta"><span class="chip">ბუნებრივი ქართული ენა</span><span class="chip">SQLite ტელემეტრიაზე დაფუძნებული</span><span class="chip">კონკრეტული რეკომენდაცია</span></div>
           <dl>
-            <div><dt>სად მაგრდება</dt><dd>DIN რელსი ან დანადგარის გვერდით</dd></div>
-            <div><dt>დანადგარები</dt><dd>ჩამოსასხმელი ხაზი, სილოსი, ავზი, კომპრესორი, ძველი PLC</dd></div>
-            <div><dt>დარგები</dt><dd>ყველა, განსაკუთრებით ჩამოსხმა, სილოსები და ავზები</dd></div>
+            <div><dt>რას აანალიზებს</dt><dd>გაჩერებების მიზეზებს, პიკურ გადახრებს, საათობრივ ზარალსა და ტრენდებს</dd></div>
+            <div><dt>უსაფრთხოება</dt><dd>მუშაობს როგორც ღრუბელში, ასევე ქარხნის ლოკალურ სერვერზე (offline-ready)</dd></div>
+            <div><dt>ენა</dt><dd>100% ქართული ინტერფეისი, განგაშები და ანალიტიკა</dd></div>
           </dl>
         </div>
       </div>
     </div>
-    <p class="core"><b>ყველა მოწყობილობაში ერთი ბირთვი:</b> ESP32-S3 · Wi-Fi, LoRa ან Ethernet · 24 V კვება · M12 ზონდები ავტოამოცნობით · IP65 კორპუსი, საკვებისთვის IP69K</p>
+    <p class="core"><b>ერთი პროგრამული პლატფორმა:</b> Web Audio FFT დიაგნოსტიკა · What-If ფინანსური სიმულატორი · 4 როლის დეშბორდი · FastAPI + SQLite · 0 ჰარდვეარული დამოკიდებულება</p>
   </div>
 </section>
 
 <section id="how" class="band">
   <div class="wrap">
     <p class="eyebrow">როგორ მუშაობს</p>
-    <h2>საუბრიდან ცოცხალ დეშბორდამდე</h2>
-    <p class="sub">სამი ნაბიჯი. დეშბორდის სურათი რეალური სისტემიდანაა.</p>
+    <h2>მიკროფონიდან დამტკიცებულ ფინანსურ გეგმამდე — 5 წუთში</h2>
+    <p class="sub">სამი ნაბიჯი. დეშბორდის სურათები რეალური სისტემიდანაა.</p>
     <div class="steps">
       <div class="step">
         <div class="step-text">
           <span class="step-num">01</span>
-          <h3>მოგვიყევით დანადგარზე</h3>
-          <p>ქართულად: რა დანადგარია და რა გაწუხებთ. გირჩევთ მოწყობილობას, ზონდს და მონტაჟის ადგილს, ფასიანად.</p>
-          <div class="meta"><span class="chip">ქართული</span><span class="chip">პილოტში: AI კონფიგურატორი</span></div>
+          <h3>დაასკანირეთ დანადგარი ან შემოიტანეთ მონაცემები</h3>
+          <p>გახსენით ცოცხალი აკუსტიკური სკანერი სმარტფონში ან დააკავშირეთ ქარხნის არსებული მონაცემები. სისტემა მყისიერად ამოიცნობს მაღალსიხშირიან ანომალიასა და გაჭედვის რისკს.</p>
+          <div class="meta"><span class="chip">0 ₾ ჰარდვეარი</span><span class="chip">Web Audio FFT</span><span class="chip">არსებული PLC / CSV</span></div>
         </div>
         <div class="shot">
           <div class="shot-bar"><i></i><i></i><i></i></div>
           <div class="prompt-demo">
-            <div class="bubble">ცემენტის ქარხანაში ციკლონი ხშირად იჭედება, ვენტილატორიც ხმაურობს. რა დავამონტაჟოთ?</div>
+            <div class="bubble">ციკლონი #1-ზე მაღალსიხშირიანი ხმაური დაფიქსირდა. რომელი დანადგარია ყველაზე დიდ რისკში და რა ვქნათ?</div>
             <div class="reply"><b><span class="mark"><i></i><i></i><i></i><i></i><i></i></span>TaktiQ AI</b><span id="typed" class="typing"></span></div>
           </div>
         </div>
@@ -522,24 +523,24 @@ footer span:last-child { margin-left: auto; }
       <div class="step">
         <div class="step-text">
           <span class="step-num">02</span>
-          <h3>ვამონტაჟებთ ხაზის გაჩერების გარეშე</h3>
-          <p>მაგნიტი საკისარზე, მომჭერი ზონდი კარადაში, თერმოზონდი გარსზე. კაბელის გაყვანა და IT პროექტი არ სჭირდება — მოწყობილობა მონაცემებს Wi-Fi-ით ან LoRa-თი აგზავნის.</p>
-          <div class="meta"><span class="chip">მაგნიტი</span><span class="chip">DIN რელსი</span><span class="chip">ზონდი</span><span class="chip">კედელი</span></div>
+          <h3>შეადარეთ What-If ფინანსური სცენარები</h3>
+          <p>ბრმად გაჩერების ან ავარიის გარისკვის ნაცვლად, შეადარეთ 3 სცენარი ლარებში: დაუყოვნებლივი გაჩერება, 70%-იანი ჭკვიანი რეჟიმი და რეაგირების გარეშე გაგრძელება. დაამტკიცეთ გეგმა ერთი დაჭერით.</p>
+          <div class="meta"><span class="chip">ზარალი ₾-ში</span><span class="chip">ვადები დაცულია</span><span class="chip">ინტერაქტიული Gantt</span></div>
         </div>
         <div class="shot"><div class="shot-bar"><i></i><i></i><i></i></div>
           <div class="mounts">
-            <div class="photo-slot small"><b>Motor</b><small>საკისრის კორპუსზე · ფოტო მალე</small></div>
-            <div class="photo-slot small"><b>Power</b><small>ელექტროკარადაში · ფოტო მალე</small></div>
-            <div class="photo-slot small"><b>Thermo</b><small>ციკლონის გარსზე · ფოტო მალე</small></div>
-            <div class="photo-slot small"><b>Air</b><small>მარნის კედელზე · ფოტო მალე</small></div>
+            <div class="photo-slot small"><b>აკუსტიკური FFT</b><small>2.6 კჰც პიკი → ავტომატური განგაში ციკლონი #1-ზე</small></div>
+            <div class="photo-slot small"><b>დაუყოვნებლივი გაჩერება</b><small>1 280 ₾ · 1 შეკვეთა გადაიდება 2 სთ-ით</small></div>
+            <div class="photo-slot small"><b>ჭკვიანი 70% რეჟიმი</b><small>768 ₾ · ყველა ვადა დაცულია · სერვისი თავისუფალ ფანჯარაში</small></div>
+            <div class="photo-slot small"><b>რეაგირების გარეშე</b><small>8 960 ₾ · 12 სთ ავარიული გაჩერების მაღალი რისკი</small></div>
           </div>
         </div>
       </div>
       <div class="step">
         <div class="step-text">
           <span class="step-num">03</span>
-          <h3>ხედავთ ცოცხლად</h3>
-          <p>მონაცემები დეშბორდზე ჩნდება. გაფრთხილება ქართულად, დანაკარგი ლარებში, AI ანალიტიკოსი კი გეტყვით, რა გააკეთოთ ახლავე.</p>
+          <h3>მართეთ მთელი ქარხანა ერთ ეკრანზე</h3>
+          <p>ცოცხალი ტელემეტრია, 4 როლის დეშბორდი, ქართული ხმოვანი განგაშები და AI ანალიტიკოსი — ყველა თანამშრომელი ხედავს ზუსტად თავისთვის საჭირო პასუხს.</p>
           <div class="meta"><span class="chip">ქართული გაფრთხილებები</span><span class="chip">დანაკარგი ₾-ში</span><span class="chip">AI ანალიტიკოსი</span></div>
         </div>
         <div class="shot"><div class="shot-bar"><i></i><i></i><i></i></div><img src="img/dashboard.png" alt="TaktiQ-ის ცოცხალი დეშბორდი: სამი დანადგარი, ტელემეტრია და გაფრთხილებები" loading="lazy"></div>
@@ -595,14 +596,14 @@ footer span:last-child { margin-left: auto; }
 <section class="tight band">
   <div class="wrap">
     <p class="eyebrow">ვისთვის</p>
-    <h2>რა სჭირდება თქვენს ქარხანას</h2>
+    <h2>რომელ წარმოებებში მუშაობს TaktiQ პირველივე დღიდან</h2>
     <div class="tiles">
-      <div class="card tile"><span class="tag">ცემენტი</span><h3>Thermo · Motor · Power</h3><p>ციკლონის გარსი, წისქვილის რედუქტორი, ვენტილატორები. შემდეგ Air მტვერზე და Bridge სილოსზე</p></div>
-      <div class="card tile"><span class="tag">ხორცი</span><h3>Thermo · Power · Air</h3><p>სამაცივრო და საყინულე HACCP ჟურნალით, კომპრესორი, საკეპი. IP69K რეცხვისთვის</p></div>
-      <div class="card tile"><span class="tag">რძე</span><h3>Thermo · Motor · Bridge</h3><p>პასტერიზატორი, რძის ავზი, ტუმბოები, ავზის დონე და ხარჯი</p></div>
-      <div class="card tile"><span class="tag">ღვინო</span><h3>Thermo · Air · Power</h3><p>საფერმენტაციო ავზები, CO₂ მარანში, წნეხი და გლიკოლის მაცივარი</p></div>
-      <div class="card tile"><span class="tag">საცხობი</span><h3>Thermo · Power · Air</h3><p>ღუმელი, მიქსერები, საფუებელი კამერის ტენიანობა</p></div>
-      <div class="card tile"><span class="tag">ჩამოსხმა</span><h3>Bridge · Power · Motor</h3><p>ბოთლების მთვლელი და მიკროგაჩერებები, ჩამომსხმელი, ტუმბოები</p></div>
+      <div class="card tile"><span class="tag">ცემენტი</span><h3>ციკლონები და წისქვილები</h3><p>აკუსტიკური დიაგნოსტიკა გაჭედვის ადრეული ნიშნებისთვის, რედუქტორის მონიტორინგი და What-If ზარალის ოპტიმიზაცია</p></div>
+      <div class="card tile"><span class="tag">კვების წარმოება</span><h3>შესაფუთი და საკეპი ხაზები</h3><p>მიკროგაჩერებების ანალიზი, არსებული PLC/SCADA მონაცემების გაერთიანება და კლიენტის ვადების დაცვა</p></div>
+      <div class="card tile"><span class="tag">რძე და სასმელები</span><h3>ტუმბოები და ჩამოსხმის ხაზი</h3><p>ბრუნვადი აგრეგატების აკუსტიკური შემოწმება სმარტფონით, ცვლების OEE და თვითღირებულების კონტროლი</p></div>
+      <div class="card tile"><span class="tag">ღვინო</span><h3>კომპრესორები და გაგრილება</h3><p>სეზონურ პიკზე ავარიების პრევენცია, გაჩერების ზარალის გათვლა ლარებში და სერვისის დაგეგმვა თავისუფალ ფანჯარაში</p></div>
+      <div class="card tile"><span class="tag">საცხობი</span><h3>მიქსერები და ვენტილაცია</h3><p>საკისრების ცვეთის ადრეული გამოვლენა მიკროფონის FFT სპექტრით და ცვლების შედარება</p></div>
+      <div class="card tile"><span class="tag">საწყობი და ლოგისტიკა</span><h3>კონვეიერები და ამწეები</h3><p>ოპერატორის მყისიერი აკუსტიკური ინსპექცია და AI რეკომენდაციები მექანიკოსებისთვის ქართულად</p></div>
     </div>
   </div>
 </section>
@@ -610,55 +611,54 @@ footer span:last-child { margin-left: auto; }
 <section id="why">
   <div class="wrap">
     <p class="eyebrow">რატომ TaktiQ</p>
-    <h2>დიდი სისტემები დიდი ქარხნებისთვისაა. TaktiQ ნებისმიერისთვის — ერთი დანადგარიდან</h2>
+    <h2>იმპორტირებული სისტემები ჰარდვეარს და თვეებს ითხოვს. TaktiQ დღესვე ირთვება</h2>
     <div class="compare">
       <table>
-        <thead><tr><th></th><th>დიდი იმპორტირებული სისტემები</th><th>TaktiQ</th></tr></thead>
+        <thead><tr><th></th><th>ტრადიციული IoT / SCADA სისტემები</th><th>TaktiQ (100% პროგრამული)</th></tr></thead>
         <tbody>
-          <tr><td>ფასი</td><td>ინდივიდუალური შეთავაზება ქარხნის შეფასების შემდეგ</td><td>ღია ფასი თითო მოწყობილობაზე</td></tr>
-          <tr><td>ძველი ხელსაწყოები</td><td>ახალი სენსორები საკუთარ სისტემაში</td><td>Bridge კითხულობს დანადგარის არსებულ მანომეტრებს, მზომებს და PLC-ს</td></tr>
-          <tr><td>ვისთვის</td><td>დიდი საწარმოები, ასობით დანადგარით</td><td>ნებისმიერი ზომის ქარხანა. დაიწყეთ ერთი დანადგარით</td></tr>
-          <tr><td>ენა</td><td>ინგლისური და სხვა დიდი ბაზრები</td><td>ქართული: ინტერფეისი, გაფრთხილება, AI პასუხი</td></tr>
-          <tr><td>გაშვება</td><td>შეფასება ადგილზე, სრული ჩართვა კვირებში</td><td>პილოტი ერთ დანადგარზე, კონტრაქტისა და IT პროექტის გარეშე</td></tr>
-          <tr><td>მონაცემები</td><td>მწარმოებლის ღრუბელი, მობილური ქსელი</td><td>ქარხნის Wi-Fi, ადგილობრივი სერვერის ვარიანტი</td></tr>
-          <tr><td>მომსახურება</td><td>დახურული, იმპორტირებული აპარატურა</td><td>ღია ESP32 აპარატურა, შეკეთებადი ადგილზე</td></tr>
+          <tr><td>ჰარდვეარი</td><td>საკუთარი სენსორების შესყიდვა, განბაჟება და მონტაჟი</td><td>0 ₾ ჰარდვეარი — სმარტფონის მიკროფონი + არსებული მონაცემები</td></tr>
+          <tr><td>გადაწყვეტილება</td><td>მხოლოდ გრაფიკები და ზოგადი განგაშები</td><td>What-If ფინანსური სიმულატორი ლარებში + ინტერაქტიული Gantt</td></tr>
+          <tr><td>ვისთვის</td><td>დიდი საწარმოები, ასობით დანადგარით</td><td>ნებისმიერი ზომის ქარხანა — დაიწყეთ ერთი ხაზით დღესვე</td></tr>
+          <tr><td>ენა</td><td>ინგლისური და სხვა დიდი ბაზრები</td><td>ქართული: ინტერფეისი, გაფრთხილება, AI ანალიტიკოსი</td></tr>
+          <tr><td>გაშვება</td><td>ადგილზე აუდიტი, კაბელები და თვეები ინტეგრაციაზე</td><td>5 წუთში ბრაუზერიდან, ხაზის გაჩერებისა და IT პროექტის გარეშე</td></tr>
+          <tr><td>მონაცემები</td><td>დახურული ეკოსისტემა</td><td>ღია REST API, PLC/CSV იმპორტი და ლოკალური სერვერის მხარდაჭერა</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="note">შედარება ეყრდნობა წამყვანი მწარმოებლების საჯარო ინფორმაციას, 2026 წლის დეკემბერი</p>
+    <p class="note">შედარება ეყრდნობა საწარმოო მონიტორინგის ბაზრის საჯარო პრაქტიკას, 2026 წლის დეკემბერი</p>
   </div>
 </section>
 
 <section id="vision" class="band">
   <div class="wrap">
     <p class="eyebrow">ხედვა</p>
-    <h2>რა მუშაობს დღეს და რას ვაშენებთ შემდეგ</h2>
+    <h2>რა მუშაობს დღეს და რას ვავითარებთ შემდეგ</h2>
     <div class="roadmap">
       <div class="stage now">
-        <div class="stage-head"><i></i><h3>დღეს</h3></div><span>მუშაობს დემოში</span>
+        <div class="stage-head"><i></i><h3>დღეს</h3></div><span>მუშაობს ცოცხალ დემოში</span>
         <ul>
-          <li><strong>TaktiQ Motor-ის პროტოტიპი</strong><span>ESP32 და ვიბრაციის სენსორი, მონაცემები დეშბორდზე</span></li>
-          <li><strong>ცოცხალი დეშბორდი</strong><span>ქართული გაფრთხილებები, ხმოვანი განგაში</span></li>
-          <li><strong>AI ანალიტიკოსი</strong><span>„რატომ გაჩერდა და რა ვქნა?“ — პასუხი ქართულად</span></li>
-          <li><strong>დანაკარგი ლარებში</strong><span>ენა, რომელიც მფლობელს ესმის</span></li>
+          <li><strong>ცოცხალი აკუსტიკური სკანერი</strong><span>Web Audio API FFT ნებისმიერი მიკროფონიდან, მყისიერი სინქრონიზაცია დეშბორდთან</span></li>
+          <li><strong>What-If გადაწყვეტილების სიმულატორი</strong><span>3 სცენარი ლარებში, ვადების დაცვა და ინტერაქტიული 72-საათიანი Gantt</span></li>
+          <li><strong>ქართული AI ანალიტიკოსი</strong><span>რისკის შეფასება, გაჩერებების მიზეზები და ფინანსური რეკომენდაციები</span></li>
+          <li><strong>4 როლის დეშბორდი</strong><span>მენეჯერი, საიმედოობის ინჟინერი, მექანიკოსი და ცვლის უფროსი</span></li>
         </ul>
       </div>
       <div class="stage next">
         <div class="stage-head"><i></i><h3>პილოტი</h3></div><span>პირველ ქარხანასთან ერთად</span>
         <ul>
-          <li><strong>Motor, Power და Thermo</strong><span>ერთ ბირთვზე, M12 ზონდებით, პირველ ქარხანაში</span></li>
-          <li><strong>AI კონფიგურატორი</strong><span>აღწერეთ ან გადაუღეთ ფოტო დანადგარს — AI გირჩევთ კომპლექტს და ადგილს</span></li>
-          <li><strong>გაფრთხილება იქ, სადაც ხალხია</strong><span>Telegram, SMS ან ზარი ქართულად</span></li>
-          <li><strong>„ნორმას“ თავად სწავლობს</strong><span>ზღვრებს ხელით არავინ აყენებს, AI სწავლობს ყოველ დანადგარს</span></li>
+          <li><strong>არსებული მონაცემების კონექტორები</strong><span>პირდაპირი ინტეგრაცია PLC/SCADA-სთან და ავტომატური CSV/Excel იმპორტი</span></li>
+          <li><strong>მობილური ინსპექციის მარშრუტები</strong><span>ცვლის ოპერატორის 30-წამიანი აკუსტიკური შემოვლა ტელეფონით</span></li>
+          <li><strong>გაფრთხილება იქ, სადაც ხალხია</strong><span>Telegram, SMS ან ხმოვანი შეტყობინება ქართულად</span></li>
+          <li><strong>თვითსწავლებადი ნორმა</strong><span>AI სწავლობს თითოეული დანადგარის აკუსტიკურ პროფილს</span></li>
         </ul>
       </div>
       <div class="stage">
         <div class="stage-head"><i></i><h3>შემდეგ</h3></div><span>მასშტაბი</span>
         <ul>
-          <li><strong>Air და Bridge</strong><span>მარნის CO₂, მტვერი, სილოსის დონე, ძველი PLC</span></li>
-          <li><strong>ქართული ინდუსტრიის ბენჩმარკი</strong><span>„თქვენი ციკლონი 2-ჯერ ხშირად ჩერდება, ვიდრე მსგავსები“</span></li>
+          <li><strong>ავტომატური შეკვეთების ოპტიმიზაცია</strong><span>ERP ინტეგრაცია და წარმოების განრიგის დინამიური დაბალანსება</span></li>
+          <li><strong>ქართული ინდუსტრიის ბენჩმარკი</strong><span>„თქვენი ციკლონი 2-ჯერ ხშირად ჩერდება, ვიდრე დარგის საშუალო“</span></li>
           <li><strong>გადახდა დაზოგილიდან</strong><span>საფასური მიბმულია თავიდან აცილებულ გაჩერებაზე</span></li>
-          <li><strong>ადგილობრივი მემონტაჟეები</strong><span>ტექნიკური კოლეჯის კურსდამთავრებულები რეგიონებში</span></li>
+          <li><strong>მულტი-ქარხნის მართვა</strong><span>ერთი პორტალი ჰოლდინგებისა და რეგიონული საწარმოებისთვის</span></li>
         </ul>
       </div>
     </div>
@@ -668,20 +668,20 @@ footer span:last-child { margin-left: auto; }
 <section id="price">
   <div class="wrap">
     <p class="eyebrow">ფასი</p>
-    <h2>ფასი ღიაა. ერთი თავიდან აცილებული გაჩერება ფარავს</h2>
+    <h2>ნულოვანი ჰარდვეარული ინვესტიცია. ერთი აცილებული გაჩერება ფარავს მთელ წელს</h2>
     <div class="price">
       <div class="card">
-        <div class="big num">≈75 ₾-დან</div>
-        <p>TaktiQ Motor-დან, ერთჯერადად. საცდელი პარტიის შეფასება, მონტაჟის გარეშე. დანარჩენი მოწყობილობების ფასს პილოტის შემდეგ გამოვაქვეყნებთ</p>
+        <div class="big num">0 ₾</div>
+        <p>ჰარდვეარისა და მონტაჟის საწყისი ხარჯი. იხდით მხოლოდ პროგრამული პლატფორმის ყოველთვიურ გამოწერას საწარმოს ხაზების რაოდენობის მიხედვით</p>
         <ul>
-          <li>შემდეგ ყოველთვიური გამოწერა თითო მოწყობილობაზე. ფასს პილოტის შემდეგ დავადგენთ</li>
-          <li>დეშბორდი, ქართული გაფრთხილებები და AI ანალიტიკოსი შედის</li>
-          <li>ერთი Power მოწყობილობა რამდენიმე დანადგარს უყურებს ერთდროულად</li>
+          <li>ცოცხალი აკუსტიკური სკანერი შეუზღუდავი ტელეფონისა და ლეპტოპისთვის</li>
+          <li>What-If ფინანსური სიმულატორი, 72-საათიანი Gantt და 4 როლის დეშბორდი</li>
+          <li>ქართული AI ანალიტიკოსი და არსებული PLC/CSV მონაცემების ინტეგრაცია</li>
         </ul>
       </div>
       <div class="card free">
-        <div><div class="big num">0 ₾</div><p>პირველი ქარხნისთვის: მოწყობილობა და მონტაჟი ერთ დანადგარზე</p></div>
-        <a class="btn primary" href="#pilot">პილოტის მოთხოვნა</a>
+        <div><div class="big num">14 დღე უფასოდ</div><p>პირველი ქარხნის პილოტი: სრული პროგრამული წვდომა და დანერგვა დღესვე, ყოველგვარი აპარატურის გარეშე</p></div>
+        <a class="btn primary" href="#pilot">პილოტის დაწყება</a>
       </div>
     </div>
   </div>
@@ -689,11 +689,11 @@ footer span:last-child { margin-left: auto; }
 
 <section class="pilot" id="pilot">
   <div class="wrap">
-    <h2>გვჭირდება ერთი ქარხანა პილოტისთვის</h2>
-    <p class="sub">მოგვეცით ერთი დანადგარი. სენსორს უფასოდ დავამონტაჟებთ და ორ კვირაში გაჩვენებთ, რა ხდება მის შიგნით — თქვენი გაჩერებების ჟურნალთან შედარებით.</p>
+    <h2>დაიწყეთ პილოტი თქვენს ქარხანაში დღესვე — ჰარდვეარის გარეშე</h2>
+    <p class="sub">გაგვიზიარეთ ბოლო თვის გაჩერებების ჟურნალი და გაატარეთ 1-წუთიანი აკუსტიკური სკანირება ტელეფონით. ორ კვირაში გაჩვენებთ ზუსტ დანაკარგს ლარებში და როგორ ავიცილოთ მომდევნო ავარია.</p>
     <div class="actions">
       <a class="btn primary" href="/#dashboard">ნახეთ ცოცხალი დემო</a>
-      <a class="btn secondary" href="#top">დაგველაპარაკეთ სტენდთან</a>
+      <a class="btn secondary" href="/#dashboard/reliability">სცადეთ აკუსტიკური სკანერი</a>
     </div>
   </div>
 </section>
@@ -701,7 +701,7 @@ footer span:last-child { margin-left: auto; }
 <footer>
   <div class="wrap">
     <span class="brand"><span class="mark"><i></i><i></i><i></i><i></i><i></i></span>TaktiQ</span>
-    <span>ნებისმიერი დანადგარი. ჭკვიანი. ≈75 ლარად.</span>
+    <span>100% პროგრამული AI მონიტორინგი და გადაწყვეტილების სიმულატორი</span>
     <span>Hack the Future Factory · ქუთაისი · 2026</span>
   </div>
 </footer>
@@ -780,7 +780,7 @@ document.querySelectorAll('[role=tablist]').forEach(list => {
 // Step 1: the AI reply types itself once it scrolls into view
 ;(() => {
   const el = document.getElementById('typed')
-  const text = 'გირჩევთ ორს: TaktiQ Thermo თერმოწყვილით ციკლონის გარსზე — ჩაკეტვას ტემპერატურა ადრე ამხელს; და TaktiQ Motor მაგნიტით ვენტილატორის საკისარზე. ორივე მონტაჟდება ხაზის გაჩერების გარეშე.'
+  const text = 'ყველაზე დიდ რისკშია ციკლონი #1 (640 ₾/სთ). ავარიული 12-საათიანი გაჩერება ≈8 960 ₾ დაჯდება. გირჩევთ 70%-იან ჭკვიან რეჟიმს და სერვისის გადატანას თავისუფალ ფანჯარაში — ასე 8 192 ₾-ს დაზოგავთ და ყველა შეკვეთის ვადას დაიცავთ.'
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = text; el.classList.remove('typing'); return }
   new IntersectionObserver((entries, observer) => {
     if (!entries[0].isIntersecting) return
