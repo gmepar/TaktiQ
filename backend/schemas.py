@@ -72,6 +72,18 @@ class DashboardResponse(ContractModel):
 class DeviceLogDevice(ContractModel):
     id: str
     name_ka: str
+    hourly_loss_gel: float
+
+
+class ReadingLimit(ContractModel):
+    warning: float | None
+    critical: float
+
+
+class ReadingLimits(ContractModel):
+    vibration: ReadingLimit
+    sound_db: ReadingLimit
+    temperature: ReadingLimit
 
 
 class DeviceLogEntry(ContractModel):
@@ -93,8 +105,24 @@ class DeviceLogResponse(ContractModel):
     device: DeviceLogDevice
     date: str
     days: list[str]
+    limits: ReadingLimits
     entries: list[DeviceLogEntry]
     downtime: list[DeviceLogDowntime]
+
+
+class DeviceHistoryPoint(ContractModel):
+    time: str
+    vibration: float
+    sound_db: float
+    temperature: float
+
+
+class DeviceHistoryResponse(ContractModel):
+    device: DeviceLogDevice
+    start: str
+    end: str
+    bucket: Literal["hour", "day"]
+    points: list[DeviceHistoryPoint]
 
 
 class BuilderRequest(ContractModel):

@@ -23,12 +23,13 @@ function Reading({ active, payload, label, series }) {
   </div>
 }
 
-export default function Trend({ readings, theme = 'dark' }) {
+// counts: the 'last N readings' choices; empty shows every reading with no picker. actions: extra header controls
+export default function Trend({ readings, theme = 'dark', title = 'ციკლონი #1 · ტელემეტრია', counts = [24, 12, 6], actions }) {
   const palette = palettes[theme] ?? palettes.dark
   const series = lines.map(line => ({ ...line, color: palette[line.key] }))
-  const [count, setCount] = useState(24)
+  const [count, setCount] = useState(counts[0])
   const [hidden, setHidden] = useState([])
-  const rows = readings.slice(-count)
+  const rows = count ? readings.slice(-count) : readings
   function toggle(key) {
     if (hidden.includes(key)) setHidden(hidden.filter(item => item !== key))
     else setHidden(hidden.length === series.length - 1 ? [] : [...hidden, key])
@@ -36,13 +37,14 @@ export default function Trend({ readings, theme = 'dark' }) {
   const tick = { fill: palette.tick, fontSize: 10.5, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }
   return <section className="surface trend">
     <div className="chart-head flex items-center justify-between gap-2">
-      <h2 className="flex items-center gap-2"><Activity size={17}/>ციკლონი #1 · ტელემეტრია</h2>
-      <label className="range relative">
+      <h2 className="flex items-center gap-2"><Activity size={17}/>{title}</h2>
+      {counts.length > 0 && <label className="range relative">
         <select aria-label="გაზომვების რაოდენობა" value={count} onChange={event => setCount(Number(event.target.value))}>
-          {[24, 12, 6].map(value => <option key={value} value={value}>ბოლო {value} გაზომვა</option>)}
+          {counts.map(value => <option key={value} value={value}>ბოლო {value} გაზომვა</option>)}
         </select>
         <ChevronDown size={13}/>
-      </label>
+      </label>}
+      {actions}
     </div>
     <div className="graph">
       {rows.length ? <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>

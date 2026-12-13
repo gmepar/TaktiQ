@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Boxes, Check, CirclePlay, CircleStop, Gauge, LoaderCircle, Menu,
+  Boxes, Check, CirclePlay, CircleStop, Gauge, House, LoaderCircle, Menu,
   Moon, PanelLeftClose, PanelLeftOpen, Play, Sun, RotateCcw, MessageSquareText, ThermometerSun,
   TriangleAlert, Volume2, VolumeX, WifiOff, X,
 } from 'lucide-react'
@@ -78,6 +78,10 @@ function Sidebar({ collapsed, toggle, critical, connection, close, view, navigat
           onClick={() => navigate(id)}>
           <Icon size={18} /><span className="rail-label">{title}</span>
         </button>)}
+        {/* the marketing page is a static file next to the app */}
+        <a className="nav-button" href="/landing/index.html" title="მთავარი გვერდი" aria-label="მთავარი გვერდი">
+          <House size={18}/><span className="rail-label">მთავარი გვერდი</span>
+        </a>
       </nav>
       <div className="quick">
         <h2 className="rail-label">სწრაფი სცენარები</h2>
@@ -290,7 +294,7 @@ function App() {
               ? <Dashboard data={data} connection={connection} theme={theme}
                   role={dashboardRole} openRole={openDashboardRole}
                   reportTelemetry={reportTelemetry} onNotify={setNotice}/>
-              : <Devices devices={data.devices} connection={connection} selected={deviceId} open={openDevice}/>}
+              : <Devices devices={data.devices} connection={connection} theme={theme} selected={deviceId} open={openDevice}/>}
           </div>
         </main>}
     </div>
