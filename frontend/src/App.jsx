@@ -1,28 +1,35 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Check, CirclePlay, CircleStop, Cpu, Gauge, LoaderCircle, Maximize2, Menu, MessageSquare,
-  Minimize2, PanelLeftClose, PanelLeftOpen, RotateCcw, Sparkles, ThermometerSun,
+  Boxes, Check, CirclePlay, CircleStop, Cpu, Gauge, LoaderCircle, Menu,
+  Moon, PanelLeftClose, PanelLeftOpen, Play, Sun, RotateCcw, MessageSquareText, ThermometerSun,
   TriangleAlert, Volume2, VolumeX, WifiOff, X,
 } from 'lucide-react'
 import { ask, useMonitoring } from './api'
 import { useAlarm } from './audio'
-import { detectMode, localized, panels, scenarios } from './content'
+import { detectMode, localized, scenarios } from './content'
 import Chat from './Chat'
 import Dashboard from './Dashboard'
+import Devices from './Devices'
 import Studio from './Studio'
 
 const compactLayout = window.matchMedia('(max-width: 1000px)')
 
 const views = [
-  { id: 'split', icon: Sparkles, title: 'AI სამუშაო სივრცე' },
-  { id: 'dashboard', icon: Gauge, title: 'ლაივ მონიტორინგი' },
-  { id: 'studio', icon: Cpu, title: 'ჰარდვეარის სტუდია' },
+  { id: 'dashboard', icon: Gauge, title: 'მონიტორინგი' },
+  { id: 'devices', icon: Boxes, title: 'მოწყობილობები' },
+  { id: 'chat', icon: MessageSquareText, title: 'AI ასისტენტი' },
+  // not in the menu; the chat opens it when it generates a device (and #studio still works)
+  { id: 'studio', icon: Cpu, title: 'ჰარდვეარის სტუდია', hidden: true },
 ]
 
+// The presenter's one-click story: calm plant, the cyclone jams, the AI explains what to do
+const storyQuestion = 'ციკლონი #1 გაჩერდა. რა მოხდა და რა გავაკეთოთ ახლავე?'
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
+
 const simulations = [
-  { id: 'jam', title: 'გაჭედვა', icon: CircleStop, color: 'orange' },
-  { id: 'overheat', title: 'გადახურება', icon: ThermometerSun, color: 'red' },
-  { id: 'reset', title: 'აღდგენა', icon: RotateCcw, color: 'green' },
+  { id: 'jam', title: 'გაჭედვა', icon: CircleStop },
+  { id: 'overheat', title: 'გადახურება', icon: ThermometerSun },
+  { id: 'reset', title: 'აღდგენა', icon: RotateCcw },
 ]
 
 function SoundButton({ alarm }) {
@@ -48,7 +55,7 @@ function AlertBanner({ devices, alerts, alarm }) {
   </div>
 }
 
-function Sidebar({ collapsed, toggle, critical, connection, close, view, navigate, launch, loading, simulate, simulating }) {
+function Sidebar({ collapsed, toggle, critical, connection, close, view, navigate, launch, loading, simulate, simulating, story, runStory }) {
   const status = critical ? 'კრიტიკული განგაში' : 'სისტემა ნორმაშია'
   const switchLabel = collapsed ? 'მენიუს გაშლა' : 'მენიუს დაკეცვა'
   return <aside className="navigation flex flex-col">
@@ -69,7 +76,7 @@ function Sidebar({ collapsed, toggle, critical, connection, close, view, navigat
     </div>
     <div className="rail-scroll flex min-h-0 flex-1 flex-col overflow-y-auto">
       <nav className="flex flex-col gap-1" aria-label="ხედის არჩევა">
-        {views.map(({ id, icon: Icon, title }) => <button key={id} className="nav-button"
+        {views.filter(item => !item.hidden).map(({ id, icon: Icon, title }) => <button key={id} className="nav-button"
           title={title} aria-label={title} aria-current={view === id ? 'page' : undefined}
           onClick={() => navigate(id)}>
           <Icon size={18} /><span className="rail-label">{title}</span>
@@ -88,9 +95,14 @@ function Sidebar({ collapsed, toggle, critical, connection, close, view, navigat
         </div>}
         <section className="demo">
           <h2 className="rail-label"><CirclePlay size={16}/>დემო მართვა</h2>
+          <button className="story" title="დემოს გაშვება" aria-label="დემოს გაშვება" disabled={story || loading || !!simulating}
+            onClick={runStory}>
+            {story ? <LoaderCircle size={16} className="animate-spin"/> : <Play size={16}/>}
+            <span className="rail-label">{story ? 'დემო მიმდინარეობს' : 'დემოს გაშვება'}</span>
+          </button>
           <div className="demo-buttons grid grid-cols-3 gap-1.5">
-            {simulations.map(({ id, title, icon: Icon, color }) => <button key={id} className={color}
-              title={title} aria-label={title} disabled={!!simulating} onClick={() => simulate(id)}>
+            {simulations.map(({ id, title, icon: Icon }) => <button key={id}
+              title={title} aria-label={title} disabled={!!simulating || story} onClick={() => simulate(id)}>
               {simulating === id ? <LoaderCircle size={16} className="animate-spin"/> : <Icon size={16}/>}
               <span className="rail-label">{title}</span>
             </button>)}
@@ -101,32 +113,53 @@ function Sidebar({ collapsed, toggle, critical, connection, close, view, navigat
   </aside>
 }
 
+function pageFromHash() {
+  const id = location.hash.slice(1).split('/')[0]
+  return views.some(item => item.id === id) ? id : 'chat'
+}
+
 function App() {
   const { data, connection, simulate, simulating } = useMonitoring()
   const critical = data.devices.filter(device => device.status === 'critical')
+  const level = critical.length ? 'critical' : data.devices.some(device => device.status === 'warning') ? 'warning' : 'normal'
   const alarm = useAlarm(critical.map(device => device.id).join(','))
-  const [view, setView] = useState('split')
-  const [panel, setPanel] = useState('dashboard')
-  const [mobileChat, setMobileChat] = useState(true)
+  // one page per menu item: the chat, the live dashboard, the devices or the hardware studio
+  // the address keeps the page (#dashboard, #devices/cyclone-01), so a link can open one directly
+  const [view, setView] = useState(() => pageFromHash())
+  const [deviceId, setDeviceId] = useState(() => view === 'devices' && location.hash.split('/')[1] || null)
   const [mobile, setMobile] = useState(compactLayout.matches)
   const [collapsed, setCollapsed] = useState(false)
   const [menu, setMenu] = useState(false)
-  const [expanded, setExpanded] = useState(false)
   const [blueprint, setBlueprint] = useState(null)
   const panelScroll = useRef(null)
+  const latest = useRef(data)
+  latest.current = data
+  const [story, setStory] = useState(false)
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState('')
+  // index.html sets the theme before the first paint; light unless dark was picked
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
+
+  function toggleTheme() {
+    const next = theme === 'light' ? 'dark' : 'light'
+    setTheme(next)
+    document.documentElement.dataset.theme = next
+    localStorage.setItem('taktiq-theme', next)
+  }
+  const themeLabel = theme === 'light' ? 'მუქი თემა' : 'ნათელი თემა'
+  const themeButton = <button className="icon-button" onClick={toggleTheme} aria-label={themeLabel} title={themeLabel}>
+    {theme === 'light' ? <Moon size={18}/> : <Sun size={18}/>}
+  </button>
 
   useEffect(() => {
-    if (panel === 'studio') panelScroll.current?.scrollTo(0, 0)
-  }, [blueprint, panel])
+    if (view === 'studio' || view === 'devices') panelScroll.current?.scrollTo(0, 0)
+  }, [blueprint, view, deviceId])
 
   useEffect(() => {
     function resize(event) {
       setMobile(event.matches)
       setMenu(false)
-      setExpanded(false)
     }
     compactLayout.addEventListener('change', resize)
     return () => compactLayout.removeEventListener('change', resize)
@@ -135,7 +168,6 @@ function App() {
   useEffect(() => {
     function handleKey(event) {
       if (event.key === 'Escape' && !document.querySelector('dialog[open]')) {
-        setExpanded(false)
         setMenu(false)
       }
     }
@@ -151,36 +183,31 @@ function App() {
 
   function navigate(next) {
     setView(next)
-    if (next !== 'split') setPanel(next)
-    setExpanded(false)
+    setDeviceId(null)
     setMenu(false)
-    setMobileChat(next === 'split')
+    history.replaceState(null, '', next === 'chat' ? location.pathname : '#' + next)
   }
 
-  function showPanel(next) {
-    setPanel(next)
-    if (view !== 'split') setView(next)
-    setMobileChat(false)
+  function openDevice(id) {
+    setDeviceId(id)
+    history.replaceState(null, '', '#devices' + (id ? '/' + id : ''))
   }
 
   function displayBlueprint(result) {
     setBlueprint(result)
-    showPanel('studio')
+    navigate('studio')
   }
 
   async function send(text, selected = 'auto', sample = false) {
     const prompt = text.trim()
     if (!prompt || loading) return
     const mode = selected === 'auto' ? detectMode(prompt) : selected
-    if (!sample) navigate('split')
+    if (!sample) navigate('chat')
     setLoading(true)
     setMessages(previous => [...previous, { prompt }])
-    const response = await ask(prompt, mode, data)
+    const response = await ask(prompt, mode, latest.current)
     setMessages(previous => [...previous, { ...response, mode }])
     if (mode === 'builder') setBlueprint(response.result)
-    const next = mode === 'builder' ? 'studio' : 'dashboard'
-    setPanel(next)
-    setView(previous => previous === 'split' ? previous : next)
     setLoading(false)
   }
 
@@ -192,7 +219,6 @@ function App() {
   function resetChat() {
     setMessages([])
     setBlueprint(null)
-    setPanel('dashboard')
   }
 
   async function runDemo(type) {
@@ -201,51 +227,63 @@ function App() {
     setNotice(({ reset: 'ციკლონი აღდგენილია', jam: 'გაჭედვის სიმულაცია', overheat: 'გადახურების სიმულაცია' })[type])
   }
 
+  async function runStory() {
+    if (story || loading) return
+    setStory(true)
+    setMenu(false)
+    resetChat()
+    navigate('dashboard')
+    try {
+      await simulate('reset')
+      await wait(2500)
+      await simulate('jam')
+      await wait(3500)
+      await send(storyQuestion, 'analytics')
+    } finally {
+      setStory(false)
+    }
+  }
+
   const isCritical = critical.length > 0
-  const split = view === 'split' && !expanded
-  const chatOnly = mobile && split && mobileChat
-  const expandLabel = expanded ? 'საწყის ხედზე დაბრუნება' : 'მთელ ეკრანზე გაშლა'
+  const page = views.find(item => item.id === view)
+  const tools = <div className="header-tools ml-auto flex items-center">
+    {themeButton}
+    {!isCritical && <span className="main-sound"><SoundButton alarm={alarm}/></span>}
+  </div>
   return <div className="app flex flex-col">
     {isCritical && <AlertBanner devices={critical} alerts={data.recent_alerts} alarm={alarm}/>}
-    <div className={['shell', collapsed && 'collapsed', menu && 'menu-open', expanded && 'expanded',
-      split && 'split', split && mobileChat && 'mobile-chat'].filter(Boolean).join(' ')}>
+    <div className={['shell', collapsed && 'collapsed', menu && 'menu-open'].filter(Boolean).join(' ')}>
       {menu && <button className="scrim" aria-label="მენიუს დახურვა" onClick={() => setMenu(false)}/>}
       <Sidebar collapsed={collapsed} toggle={() => setCollapsed(!collapsed)} critical={isCritical}
         close={() => setMenu(false)} view={view} navigate={navigate} launch={launch} loading={loading}
-        simulate={runDemo} simulating={simulating} connection={connection}/>
+        simulate={runDemo} simulating={simulating} connection={connection} story={story} runStory={runStory}/>
       <div className="mobile-bar items-center gap-2">
         <button className="icon-button" aria-label="მენიუს გახსნა" onClick={() => setMenu(true)}><Menu size={20}/></button>
         <strong>TaktiQ</strong>
         <span className={'dot ' + (isCritical ? 'red' : 'green')}/>
         <div className="ml-auto flex items-center">
           {connection === 'offline' && <span className="offline">დემო მონაცემები</span>}
+          {themeButton}
           {!isCritical && <SoundButton alarm={alarm}/>}
         </div>
       </div>
-      <Chat {...{ messages, loading, send, launch, displayBlueprint, resetChat }}
-        visible={split && (!mobile || mobileChat)} openDashboard={() => showPanel('dashboard')}/>
-      <main className="workspace flex min-h-0 min-w-0 flex-col">
-        <header className="pane-header">
-          {split && <button aria-label="ჩატი" className="tab mobile-chat-tab" aria-pressed={mobileChat}
-            onClick={() => setMobileChat(true)}><MessageSquare size={16}/>ჩატი</button>}
-          {panels.map(({ id, title, icon: Icon }) => <button key={id}
-            className={'tab ' + (panel === id ? 'current' : '')}
-            aria-pressed={!chatOnly && panel === id} onClick={() => showPanel(id)}><Icon size={17}/>{title}</button>)}
-          <div className="header-tools ml-auto flex items-center">
-            {!isCritical && <span className="main-sound"><SoundButton alarm={alarm}/></span>}
-            <button className="icon-button expand" aria-label={expandLabel} title={expandLabel}
-              onClick={() => setExpanded(!expanded)}>
-              {expanded ? <Minimize2 size={18}/> : <Maximize2 size={18}/>}
-            </button>
+      {view === 'chat'
+        ? <Chat {...{ messages, loading, send, launch, displayBlueprint, resetChat, level, tools }}
+            openDashboard={() => navigate('dashboard')}/>
+        : <main className="workspace flex min-h-0 min-w-0 flex-col">
+          <header className="pane-header">
+            <h2 className="page-title flex items-center gap-2.5"><page.icon size={17}/>{page.title}</h2>
+            {tools}
+          </header>
+          <div ref={panelScroll} className="panel-scroll min-h-0 flex-1 overflow-y-auto" key={view}>
+            {view === 'dashboard'
+              ? <Dashboard data={data} connection={connection} theme={theme}/>
+              : view === 'devices'
+              ? <Devices devices={data.devices} connection={connection} selected={deviceId} open={openDevice}/>
+              : <Studio blueprint={blueprint} loading={loading} sample={() => launch(0, true)}
+                  openChat={() => navigate('chat')}/>}
           </div>
-        </header>
-        {!chatOnly && <div ref={panelScroll} className="panel-scroll min-h-0 flex-1 overflow-y-auto" key={panel}>
-          {panel === 'dashboard'
-            ? <Dashboard data={data} connection={connection}/>
-            : <Studio blueprint={blueprint} loading={loading} sample={() => launch(0, true)}
-                openChat={() => navigate('split')}/>}
-        </div>}
-      </main>
+        </main>}
     </div>
     {notice && <div role="status" className="toast flex items-center gap-2"><Check size={16}/>{notice}</div>}
   </div>

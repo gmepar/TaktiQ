@@ -1,11 +1,17 @@
+import os
 import re
 from dataclasses import dataclass
+from urllib.parse import urlencode
 
 from .openai_client import request_openai
 from .schemas import BuilderResponse
 
 
-FORMWRIGHT_URL = "https://formwright.axo.kz/"
+def formwright_link(prompt_ka: str) -> str:
+    """Formwright (our device designer) opened with this description in its prompt box; one click starts the design.
+    The server sets the link, never the language model, so it always points at the running Formwright."""
+    base = os.getenv("FORMWRIGHT_URL", "http://localhost:5400/").strip() or "http://localhost:5400/"
+    return base.rstrip("/") + "/?" + urlencode({"device": prompt_ka, "lang": "en"})
 
 
 @dataclass(frozen=True)
@@ -152,7 +158,9 @@ def generate(prompt_ka: str) -> BuilderResponse:
         or result.delivery_hours <= 0
     ):
         return fallback
-    return result
+    return result.model_copy(
+        update={"enclosure": result.enclosure.model_copy(update={"formwright_url": fallback.enclosure.formwright_url})}
+    )
 
 
 def _build_specification(prompt_ka: str) -> BuilderResponse:
@@ -196,7 +204,7 @@ def _build_specification(prompt_ka: str) -> BuilderResponse:
             "enclosure": {
                 "material": material,
                 "dimensions_mm": dimensions,
-                "formwright_url": FORMWRIGHT_URL,
+                "formwright_url": formwright_link(prompt_ka),
             },
             "trigger_rules_ka": [part.rule_ka for part in components],
             "estimated_total_gel": hardware_cost + sum(part.price_gel for part in components),

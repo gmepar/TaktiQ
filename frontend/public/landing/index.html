@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaktiQ — ძველი დანადგარის ჭკვიანი მონიტორინგი</title>
+<meta name="description" content="ხუთი მზა მოწყობილობა და AI ანალიტიკოსი ქართული ქარხნებისთვის: ნაკლები გაჩერება, ნაკლები დანაკარგი, გაფრთხილება ქართულად.">
+<meta name="theme-color" content="#0d1424">
+<link rel="preload" href="fonts/noto-sans-georgian-georgian-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face { font-family: 'Manrope'; src: url('fonts/manrope-latin-wght-normal.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: 'Noto Sans Georgian'; src: url('fonts/noto-sans-georgian-georgian-wght-normal.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+:root {
+  --navy: #0d1424; --navy-2: #131c30; --navy-3: #1b2740; --on-dark: #eef2f8; --on-dark-2: #a4afc4; --on-dark-3: #75819a; --dark-line: #ffffff17;
+  --bg: #ffffff; --bg-2: #f4f6fa; --text: #0f172a; --text-2: #4a5568; --text-3: #6b7486; --line: #e3e7ee;
+  --accent: #ff853e; --accent-ink: #c2410c; --on-accent: #1d1209;
+  --ok: #16a34a; --warn: #d97706; --bad: #dc2626;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { font-family: 'Manrope', 'Noto Sans Georgian', system-ui, sans-serif; color: var(--text); background: var(--bg); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+ul, ol { list-style: none; }
+img { display: block; max-width: 100%; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.i { flex-shrink: 0; }
+.wrap { width: min(1240px, 100% - 64px); margin-inline: auto; }
+.num { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.mark { display: inline-flex; align-items: center; gap: 2px; height: 20px; margin-right: 8px; }
+.mark i { width: 3px; border-radius: 2px; background: var(--accent); }
+.mark i:nth-child(1) { height: 8px; } .mark i:nth-child(2) { height: 14px; } .mark i:nth-child(3) { height: 20px; } .mark i:nth-child(4) { height: 12px; } .mark i:nth-child(5) { height: 6px; }
+.mark.sm { height: 14px; margin-right: 6px; } .mark.sm i { width: 2px; }
+
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 4px; font-size: 15px; font-weight: 500; white-space: nowrap; transition: background-color .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease); }
+.btn.primary { background: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { background: #ff9b5f; }
+.btn.ghost { border: 1px solid #ffffff59; color: var(--on-dark); }
+.btn.ghost:hover { border-color: #fff; }
+
+/* announcement + nav */
+.bar { display: flex; align-items: stretch; height: 40px; font-size: 14px; background: var(--bg-2); border-bottom: 1px solid var(--line); }
+.bar .tag { display: flex; align-items: center; padding: 0 20px; color: var(--on-dark); background: var(--navy); font-weight: 700; }
+.bar .tag .mark { height: 16px; }
+.bar .msg { display: flex; align-items: center; gap: 16px; flex: 1; min-width: 0; padding: 0 20px; overflow: hidden; white-space: nowrap; }
+.bar .msg b { font-weight: 600; }
+.bar .date { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 4px; color: var(--text-2); background: #e6eaf1; font-size: 13px; }
+.bar .go { display: flex; align-items: center; gap: 6px; padding: 0 20px; color: var(--accent-ink); font-weight: 500; white-space: nowrap; }
+nav { position: sticky; top: 0; z-index: 20; background: var(--navy); border-bottom: 1px solid var(--dark-line); }
+nav .wrap { display: flex; align-items: center; gap: 40px; height: 64px; }
+.brand { display: flex; align-items: center; font-size: 20px; font-weight: 700; color: #fff; letter-spacing: -.01em; }
+.links { display: flex; gap: 28px; font-size: 15px; color: var(--on-dark-2); }
+.links a:hover { color: #fff; }
+nav .btn { margin-left: auto; height: 40px; }
+
+/* hero */
+.hero { position: relative; overflow: hidden; color: var(--on-dark); background: var(--navy); }
+.hero-art { position: absolute; inset: 0 0 0 40%; }
+.hero-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: right center; }
+.hero-stage { position: absolute; top: 16px; right: 0; width: min(100%, 880px); aspect-ratio: 960 / 680; }
+.hero-wire { display: block; width: 100%; height: 100%; }
+.hero-art.photo .hero-wire { visibility: hidden; }
+.hero-wire g, .closing .wire g { fill: none; stroke: #7f93ba; stroke-width: .8; opacity: .55; }
+.hero-wire .strong, .closing .wire .strong { stroke: #b9c6de; stroke-width: 1.3; opacity: .9; }
+.hero-in { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: min(calc(100vh - 104px), 860px); padding: 88px 0 190px; }
+.eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .04em; color: var(--accent); }
+.hero h1 { max-width: 600px; margin-top: 16px; font-size: clamp(36px, 3.9vw, 56px); line-height: 1.18; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
+.hero .lead { max-width: 520px; margin-top: 20px; font-size: 18px; color: #c9d2e3; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.probe { position: absolute; width: 0; height: 0; z-index: 1; outline: none; }
+.probe .dot { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px #ff853e40; transition: transform .2s var(--ease); }
+.probe .dot::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; }
+.probe:hover .dot, .probe:focus-visible .dot { transform: scale(1.25); }
+.probe:hover .dot::after, .probe:focus-visible .dot::after { animation: ping 1.2s var(--ease) infinite; }
+@keyframes ping { from { transform: scale(1); opacity: .9; } to { transform: scale(2.8); opacity: 0; } }
+.chip { position: absolute; top: 0; display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 12px; border: 1px solid transparent; border-radius: 24px; white-space: nowrap; font-size: 15px; color: var(--text); background: #ffffffeb; box-shadow: 0 10px 30px -10px #00000080; transition: transform .2s var(--ease), border-color .2s var(--ease); }
+.chip .i { color: var(--text-3); }
+.chip b { display: block; font-weight: 600; line-height: 1.2; }
+.chip .more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .25s var(--ease); }
+.chip .more small { overflow: hidden; font-size: 12.5px; color: var(--text-3); }
+.probe:hover .chip, .probe:focus-visible .chip { border-color: var(--accent); }
+.probe:hover .more, .probe:focus-visible .more { grid-template-rows: 1fr; }
+.probe.left .chip { right: 20px; transform: translateY(-50%); }
+.probe.right .chip { left: 20px; transform: translateY(-50%); }
+.probe.up .chip { left: 0; transform: translate(-50%, calc(-100% - 20px)); }
+.probe.left:hover .chip { transform: translate(-4px, -50%); }
+.probe.right:hover .chip { transform: translate(4px, -50%); }
+.probe.up:hover .chip { transform: translate(-50%, calc(-100% - 24px)); }
+.chip.health { padding: 8px 20px 8px 8px; border-radius: 40px; font-size: 16px; }
+.ring { position: relative; width: 58px; height: 58px; flex-shrink: 0; }
+.ring svg { transform: rotate(-90deg); }
+.ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; color: var(--warn); }
+.start { position: absolute; left: 0; right: 0; bottom: 28px; }
+.start p { font-size: 14px; color: var(--on-dark-2); margin-bottom: 12px; }
+.start ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.start a { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; height: 96px; padding: 12px; border: 1px solid var(--dark-line); border-radius: 6px; font-size: 13.5px; font-weight: 500; line-height: 1.3; background: #131c30d9; transition: background-color .15s var(--ease), border-color .15s var(--ease); }
+.start a:hover { background: #1b2740; border-color: #ffffff38; }
+.start .i { color: var(--accent); }
+
+/* trust strip */
+.strip { padding: 36px 0 40px; color: var(--on-dark-2); background: var(--navy); border-top: 1px solid var(--dark-line); }
+.strip p { text-align: center; font-size: 15px; }
+.strip li.more { color: var(--on-dark-2); font-weight: 500; }
+.strip ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 48px; margin-top: 18px; font-size: 19px; font-weight: 600; color: #d6deec; }
+
+section { padding: 104px 0; }
+h2 { max-width: 780px; font-size: clamp(30px, 3vw, 42px); line-height: 1.2; font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
+.sub { max-width: 680px; margin-top: 14px; font-size: 18px; color: var(--text-2); }
+.dark { color: var(--on-dark); background: var(--navy); }
+.alt { background: var(--bg-2); }
+
+/* risk */
+.risk-view { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(320px, 1fr); gap: 24px; align-items: center; margin-top: 40px; }
+.map { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; }
+.plan { display: block; width: 100%; height: auto; overflow: visible; }
+.plan .contour { fill: none; stroke: #e3e7ee; stroke-width: 1; }
+.plan .road { fill: #f1f3f7; }
+.plan .curb { stroke: #cdd4df; stroke-width: 1; }
+.plan .lane { stroke: #d6dce5; stroke-width: 1; stroke-dasharray: 8 8; }
+.plan .site { fill: none; stroke: #475569; stroke-width: 2; stroke-dasharray: 16 5 3 5; }
+.plan .tree { fill: none; stroke: #c3cad6; stroke-width: .8; }
+.plan .wall { fill: #fff; stroke: #7c8799; stroke-width: 1.3; }
+.plan .wall.hot { fill: #fde8e8; stroke: var(--bad); stroke-width: 1.6; }
+.plan .inner { fill: none; stroke: #aab3c2; stroke-width: .7; }
+.plan .room { stroke: #aab3c2; stroke-width: .8; }
+.plan .col { fill: #7c8799; }
+.plan .equip { fill: none; stroke: #8a94a6; stroke-width: 1; }
+.plan .tyre { fill: #fff; stroke: #7c8799; stroke-width: 1; }
+.plan .stall { stroke: #c6cdd8; stroke-width: 1; }
+.plan .yard { fill: url(#yard); stroke: #aab3c2; stroke-dasharray: 4 3; }
+.plan .hatch { stroke: #e6e9ef; stroke-width: 1.5; }
+.plan .hatch-dark { stroke: #c6cdd8; stroke-width: 1; }
+.plan .grate { fill: url(#grate); stroke: none; }
+.plan .pile { fill: #f6f7fa; stroke: #aab3c2; stroke-width: 1; stroke-dasharray: 3 3; }
+.plan .pile-top { fill: none; stroke: #c6cdd8; stroke-width: 1; }
+.plan .belt-edge { fill: none; stroke: #aab3c2; stroke-width: 6; stroke-linejoin: round; }
+.plan .belt { fill: none; stroke: #fff; stroke-width: 3.6; stroke-dasharray: 2 3; stroke-linejoin: round; }
+.plan .rail { stroke: #8a94a6; stroke-width: 1; }
+.plan .sleeper { stroke: #c6cdd8; stroke-width: 1.4; }
+.plan .lbl { font-size: 11px; fill: #8a94a6; font-weight: 500; }
+.plan .link { fill: none; stroke: var(--line-c, var(--bad)); stroke-width: 2; }
+.plan .halo { fill: none; stroke: var(--line-c, var(--bad)); stroke-width: 2; opacity: .5; transform-box: fill-box; transform-origin: center; animation: halo 1.6s var(--ease) infinite; }
+@keyframes halo { from { transform: scale(.7); opacity: .8; } to { transform: scale(1.5); opacity: 0; } }
+.plan .pin { --c: var(--ok); }
+.plan .pin.bad { --c: var(--bad); } .plan .pin.warn { --c: #f59e0b; } .plan .pin.stop { --c: #06b6d4; } .plan .pin.off { --c: #94a3b8; }
+.plan .pin .ring { fill: var(--c); opacity: .18; }
+.plan .pin .disc { fill: var(--c); stroke: #fff; stroke-width: 2.5; }
+.plan .pin use { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.plan .pin[data-pin] { cursor: pointer; }
+.plan .pin[data-pin]:hover .ring { opacity: .35; }
+.legend { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 14px 16px; border-top: 1px solid var(--line); }
+.legend li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.legend .si { display: grid; place-items: center; width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; color: #fff; background: var(--ok); }
+.legend .bad .si { background: var(--bad); } .legend .warn .si { background: #f59e0b; } .legend .stop .si { background: #06b6d4; } .legend .off .si { background: #94a3b8; }
+.legend b { display: block; font-size: 14px; font-weight: 600; line-height: 1.2; }
+.legend small { font-size: 12.5px; color: var(--text-3); white-space: nowrap; }
+.queue { border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: 0 20px 40px -24px #0f172a40; }
+.queue header { display: flex; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--line); font-weight: 600; }
+.queue header span { font-size: 13px; font-weight: 400; color: var(--text-3); }
+.queue li { border-top: 1px solid var(--line); }
+.queue button { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; width: 100%; padding: 14px 20px; text-align: left; transition: background-color .2s var(--ease); }
+.queue button:hover { background: var(--bg-2); }
+.queue button[aria-expanded=true] { background: #fdf3ee; }
+.queue button.bad[aria-expanded=true] { background: #fdf0f0; }
+.queue .bar { position: absolute; left: 0; top: -1px; height: 2px; width: 0; background: currentColor; }
+.queue button.bad { color: var(--bad); } .queue button.warn { color: var(--warn); }
+.queue button[aria-expanded=true] .bar { width: 100%; }
+.queue.auto button[aria-expanded=true] .bar { animation: fill var(--period, 6s) linear forwards; }
+@keyframes fill { from { width: 0; } to { width: 100%; } }
+.queue b { font-size: 15px; font-weight: 600; color: var(--text); }
+.queue small { grid-column: 1; font-size: 13px; color: var(--text-3); }
+.queue .score { grid-row: 1 / 3; grid-column: 2; text-align: right; font-size: 26px; font-weight: 700; line-height: 1; }
+.queue .score em { display: block; margin-top: 4px; font-size: 12px; font-style: normal; font-weight: 500; }
+.queue .open { grid-column: 1 / -1; display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s var(--ease); }
+.queue .open > span { overflow: hidden; }
+.queue button[aria-expanded=true] .open { grid-template-rows: 1fr; }
+.queue .advice { display: block; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #0f172a1f; font-size: 14px; color: var(--text-2); }
+.benefits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 32px; }
+.benefits li { padding: 24px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.benefits .i { color: var(--accent-ink); }
+.benefits b { display: block; margin: 14px 0 6px; font-size: 18px; font-weight: 600; }
+.benefits span { color: var(--text-2); }
+.center { display: flex; justify-content: center; margin-top: 40px; }
+
+/* difference */
+.dtabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin-top: 40px; }
+.dtabs button { text-align: left; font-size: 15px; font-weight: 600; color: var(--on-dark-2); }
+.dtabs button[aria-selected=true], .dtabs button:hover { color: #fff; }
+.track { display: block; height: 6px; margin-top: 14px; border-radius: 3px; background: var(--navy-3); overflow: hidden; }
+.track i { display: block; height: 100%; width: 0; background: var(--accent); }
+.dtabs button[aria-selected=true] .track i { width: var(--p, 0%); }
+.dpanel { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 56px; align-items: center; margin-top: 40px; }
+.dpanel[hidden] { display: none; }
+.dpanel h3 { font-size: 24px; font-weight: 600; line-height: 1.3; }
+.dpanel p { margin-top: 14px; font-size: 17px; color: var(--on-dark-2); }
+.dv-img { height: 360px; overflow: hidden; border-radius: 8px; border: 1px solid var(--dark-line); background: #f5f7fa; }
+.dv-img img { width: 100%; }
+.dv-devices, .dv-mounts, .dv-chat { min-height: 360px; padding: 24px; border-radius: 8px; color: var(--text); background: #fff; }
+.dv-devices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-content: center; }
+.dv-devices div { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; }
+.dv-devices .i { color: var(--accent-ink); }
+.dv-devices b { font-size: 15px; font-weight: 600; }
+.dv-devices span { font-size: 13px; color: var(--text-3); }
+.dpanel .dv-devices p, .dpanel .dv-mounts p { grid-column: 1 / -1; margin-top: 4px; font-size: 14px; color: var(--text-2); }
+.dv-mounts { display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.dv-mounts div { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; }
+.dv-mounts .i { width: 40px; height: 40px; padding: 10px; border-radius: 8px; color: var(--accent-ink); background: #fff3eb; }
+.dv-mounts b { display: block; font-weight: 600; }
+.dv-mounts small { color: var(--text-3); }
+.dv-mounts em { font-style: normal; font-size: 14px; color: var(--text-2); }
+.dv-mounts p b { display: inline; color: var(--ok); }
+.dv-chat { display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+.dv-chat .q { align-self: flex-end; max-width: 80%; padding: 12px 16px; border-radius: 12px 12px 4px 12px; background: var(--bg-2); }
+.dv-chat .a { padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
+.dv-chat .a b { display: flex; align-items: center; font-size: 14px; }
+.dpanel .dv-chat .a p { margin-top: 8px; font-size: 16px; color: var(--text-2); }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 64px; scroll-margin-top: 120px; }
+.stats > div { padding: 28px 24px; border-radius: 8px; background: #e9edf5; color: var(--text); }
+.stats strong { display: block; font-size: clamp(36px, 3.6vw, 52px); font-weight: 700; line-height: 1.1; color: var(--accent-ink); letter-spacing: -.02em; }
+.stats span { display: block; margin-top: 8px; font-weight: 600; }
+.note { margin-top: 16px; font-size: 13px; color: var(--on-dark-3); }
+
+/* devices blueprint */
+.bp-wrap { position: relative; margin-top: 40px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #fbfcfe; }
+.bp-stage { position: relative; }
+.blueprint { display: block; width: 100%; height: auto; }
+.blueprint .grid { fill: none; stroke: #eef1f6; }
+.blueprint .floor { stroke: #cbd3df; stroke-width: 2; }
+.blueprint .bp { fill: #fff; stroke: #8f9bb0; stroke-width: 1.4; }
+.blueprint .bp path { fill: none; }
+.spot { position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: var(--accent); box-shadow: 0 0 0 6px #ff853e33; transition: transform .15s var(--ease), box-shadow .15s var(--ease), background-color .15s var(--ease); }
+.spot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; pointer-events: none; }
+.spot:hover::after, .spot:focus-visible::after { animation: ping 1.2s var(--ease) infinite; }
+.spot:hover, .spot[aria-pressed=true] { transform: scale(1.12); box-shadow: 0 0 0 10px #ff853e40; }
+.tip { position: absolute; left: 50%; bottom: calc(100% + 14px); z-index: 2; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 8px; white-space: nowrap; text-align: left; color: #fff; background: var(--navy); box-shadow: 0 12px 24px -12px #0f172a80; opacity: 0; transform: translate(-50%, 6px) scale(.89); pointer-events: none; transition: opacity .18s var(--ease), transform .18s var(--ease); }
+.tip b { font-size: 14px; font-weight: 600; }
+.tip small { font-size: 12.5px; color: var(--on-dark-2); }
+.spot:hover .tip, .spot:focus-visible .tip { opacity: 1; transform: translate(-50%, 0) scale(.89); }
+.spot.tip-b .tip { bottom: auto; top: calc(100% + 14px); }
+.spot.tip-r .tip { left: auto; right: -8px; transform: translateY(6px) scale(.89); transform-origin: right bottom; }
+.spot.tip-r:hover .tip, .spot.tip-r:focus-visible .tip { transform: translateY(0) scale(.89); }
+.spot[aria-pressed=true] { background: var(--accent-ink); }
+.spot-card { min-height: 148px; padding: 20px 140px 20px 24px; border-top: 1px solid var(--line); background: #fff; }
+.spot-card[hidden] { display: none; }
+.spot-card .eyebrow { color: var(--accent-ink); }
+.spot-card h3 { margin-top: 4px; font-size: 22px; font-weight: 700; }
+.spot-card p:not(.eyebrow) { margin-top: 8px; color: var(--text-2); }
+.spot-card small { display: block; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-3); }
+.spot-nav { position: absolute; right: 20px; bottom: 20px; display: flex; gap: 8px; }
+.spot-nav button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #fff; background: var(--navy); }
+.spot-nav button:first-child .i { transform: rotate(180deg); }
+
+/* closing band */
+.closing { position: relative; overflow: hidden; padding: 112px 0; color: var(--on-dark); background: var(--navy); }
+.closing .wire { position: absolute; top: -8%; right: -4%; width: 58%; height: 116%; opacity: .55; }
+.closing .wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+.closing .lead { margin-top: 16px; font-size: 18px; color: #c9d2e3; }
+.offer { justify-self: end; width: min(360px, 100%); padding: 24px; border: 1px solid var(--dark-line); border-radius: 10px; background: #0d1424e6; }
+.offer small { font-size: 13px; color: var(--on-dark-2); }
+.offer strong { display: block; margin: 6px 0; font-size: 44px; font-weight: 700; color: var(--accent); }
+.offer p { color: #c9d2e3; }
+
+footer { padding: 56px 0 32px; background: var(--bg-2); border-top: 1px solid var(--line); font-size: 14px; }
+.fgrid { display: grid; grid-template-columns: 1.6fr repeat(3, 1fr); gap: 32px; }
+.fgrid .brand { color: var(--text); }
+.fgrid p { margin-top: 12px; color: var(--text-3); max-width: 260px; }
+.fgrid h4 { margin-bottom: 12px; font-size: 14px; font-weight: 600; }
+.fgrid li { margin-bottom: 8px; color: var(--text-2); }
+.fgrid li a:hover { color: var(--text); }
+.fbase { display: flex; justify-content: space-between; margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--text-3); }
+
+@media (max-width: 1100px) {
+  .start ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .links { display: none; }
+}
+@media (max-width: 860px) {
+  .wrap { width: calc(100% - 40px); }
+  .bar .date, .bar .msg span { display: none; }
+  .bar .tag { display: none; }
+  .hero-art { inset: auto 0 0 0; height: 420px; opacity: .45; }
+  .hero-in { min-height: 0; padding: 56px 0 32px; }
+  .probe { display: none; }
+  .start { position: relative; bottom: auto; padding-bottom: 32px; }
+  .start ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  section { padding: 72px 0; }
+  .risk-view, .dpanel, .closing .wrap { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .benefits, .stats { grid-template-columns: minmax(0, 1fr); }
+  .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dtabs { grid-template-columns: repeat(5, 150px); overflow-x: auto; padding-bottom: 4px; }
+  .dv-devices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dv-img { height: 260px; }
+  .spot-card { padding-right: 24px; }
+  .spot { width: 28px; height: 28px; margin: -14px 0 0 -14px; box-shadow: 0 0 0 4px #ff853e33; }
+  .spot .i { width: 14px; height: 14px; }
+  .spot-nav { display: none; }
+  .closing .wire { width: 100%; right: -30%; opacity: .25; }
+  .offer { justify-self: start; }
+  .fgrid { grid-template-columns: repeat(2, 1fr); }
+  .fbase { flex-direction: column; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <span class="tag"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>TaktiQ</span>
+  <div class="msg"><b>Hack the Future Factory · ქუთაისი</b><span class="date"><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>13 დეკემბერი, 16:00</span><span>ცოცხალი დემონსტრაცია სცენაზე</span></div>
+  <a class="go" href="/#dashboard">ნახეთ დემო <svg class="i" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+</div>
+
+<nav aria-label="მთავარი">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>TaktiQ</a>
+    <div class="links"><a href="#risk">რისკები</a><a href="#difference">რატომ TaktiQ</a><a href="#devices">მოწყობილობები</a><a href="#price">ფასი</a></div>
+    <a class="btn primary" href="#pilot">პილოტის მოთხოვნა</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="hero-art">
+    <img src="img/hero.webp" alt="" onload="this.parentNode.classList.add('photo')" onerror="this.remove()">
+    <div class="hero-stage"><svg class="hero-wire" viewBox="80 40 960 680" aria-hidden="true"><g><ellipse cx="470.0" cy="70.0" rx="46.0" ry="11.0" class="strong"/><ellipse cx="470.0" cy="82.0" rx="46.0" ry="11.0"/><ellipse cx="470.0" cy="94.0" rx="46.0" ry="11.0"/><ellipse cx="470.0" cy="106.0" rx="46.0" ry="11.0"/><ellipse cx="470.0" cy="118.0" rx="46.0" ry="11.0"/><ellipse cx="470.0" cy="120.0" rx="46.0" ry="11.0" class="strong"/><line x1="424.0" y1="70.0" x2="424.0" y2="120.0"/><line x1="428.6" y1="74.8" x2="428.6" y2="124.8"/><line x1="441.3" y1="78.6" x2="441.3" y2="128.6"/><line x1="459.8" y1="80.7" x2="459.8" y2="130.7"/><line x1="480.2" y1="80.7" x2="480.2" y2="130.7"/><line x1="498.7" y1="78.6" x2="498.7" y2="128.6"/><line x1="511.4" y1="74.8" x2="511.4" y2="124.8"/><line x1="516.0" y1="70.0" x2="516.0" y2="120.0"/><ellipse cx="470.0" cy="120.0" rx="118.0" ry="28.0" class="strong"/><ellipse cx="470.0" cy="135.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="150.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="165.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="180.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="195.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="210.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="225.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="240.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="255.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="270.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="285.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="300.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="315.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="330.0" rx="118.0" ry="28.0" class="strong"/><line x1="352.0" y1="120.0" x2="352.0" y2="330.0"/><line x1="356.8" y1="127.9" x2="356.8" y2="337.9"/><line x1="370.7" y1="135.1" x2="370.7" y2="345.1"/><line x1="392.7" y1="141.2" x2="392.7" y2="351.2"/><line x1="421.0" y1="145.5" x2="421.0" y2="355.5"/><line x1="453.2" y1="147.7" x2="453.2" y2="357.7"/><line x1="486.8" y1="147.7" x2="486.8" y2="357.7"/><line x1="519.0" y1="145.5" x2="519.0" y2="355.5"/><line x1="547.3" y1="141.2" x2="547.3" y2="351.2"/><line x1="569.3" y1="135.1" x2="569.3" y2="345.1"/><line x1="583.2" y1="127.9" x2="583.2" y2="337.9"/><line x1="588.0" y1="120.0" x2="588.0" y2="330.0"/><ellipse cx="470.0" cy="330.0" rx="118.0" ry="28.0" class="strong"/><ellipse cx="470.0" cy="348.5" rx="110.9" ry="26.5"/><ellipse cx="470.0" cy="366.9" rx="103.8" ry="25.0"/><ellipse cx="470.0" cy="385.4" rx="96.8" ry="23.5"/><ellipse cx="470.0" cy="403.8" rx="89.7" ry="22.0"/><ellipse cx="470.0" cy="422.3" rx="82.6" ry="20.5"/><ellipse cx="470.0" cy="440.8" rx="75.5" ry="19.0"/><ellipse cx="470.0" cy="459.2" rx="68.5" ry="17.4"/><ellipse cx="470.0" cy="477.7" rx="61.4" ry="15.9"/><ellipse cx="470.0" cy="496.2" rx="54.3" ry="14.4"/><ellipse cx="470.0" cy="514.6" rx="47.2" ry="12.9"/><ellipse cx="470.0" cy="533.1" rx="40.2" ry="11.4"/><ellipse cx="470.0" cy="551.5" rx="33.1" ry="9.9"/><ellipse cx="470.0" cy="570.0" rx="26.0" ry="8.4" class="strong"/><line x1="352.0" y1="330.0" x2="444.0" y2="570.0"/><line x1="356.8" y1="337.9" x2="445.1" y2="572.4"/><line x1="370.7" y1="345.1" x2="448.1" y2="574.5"/><line x1="392.7" y1="351.2" x2="453.0" y2="576.3"/><line x1="421.0" y1="355.5" x2="459.2" y2="577.6"/><line x1="453.2" y1="357.7" x2="466.3" y2="578.3"/><line x1="486.8" y1="357.7" x2="473.7" y2="578.3"/><line x1="519.0" y1="355.5" x2="480.8" y2="577.6"/><line x1="547.3" y1="351.2" x2="487.0" y2="576.3"/><line x1="569.3" y1="345.1" x2="491.9" y2="574.5"/><line x1="583.2" y1="337.9" x2="494.9" y2="572.4"/><line x1="588.0" y1="330.0" x2="496.0" y2="570.0"/><ellipse cx="470.0" cy="570.0" rx="26.0" ry="8.0" class="strong"/><ellipse cx="470.0" cy="584.0" rx="26.0" ry="8.0"/><ellipse cx="470.0" cy="598.0" rx="26.0" ry="8.0"/><ellipse cx="470.0" cy="612.0" rx="26.0" ry="8.0"/><ellipse cx="470.0" cy="626.0" rx="26.0" ry="8.0"/><ellipse cx="470.0" cy="640.0" rx="26.0" ry="8.0" class="strong"/><line x1="444.0" y1="570.0" x2="444.0" y2="640.0"/><line x1="449.0" y1="574.7" x2="449.0" y2="644.7"/><line x1="462.0" y1="577.6" x2="462.0" y2="647.6"/><line x1="478.0" y1="577.6" x2="478.0" y2="647.6"/><line x1="491.0" y1="574.7" x2="491.0" y2="644.7"/><line x1="496.0" y1="570.0" x2="496.0" y2="640.0"/><path d="M150 130 L360 150"/><path d="M150 139 L360 159"/><path d="M150 148 L360 168"/><path d="M150 157 L360 177"/><path d="M150 166 L360 186"/><path d="M150 175 L360 195"/><path d="M150 184 L360 204"/><path d="M150 193 L360 213"/><path d="M150 202 L360 222"/><path class="strong" d="M150 130 L360 150 L360 222 L150 202 Z"/><path class="strong" d="M150 130 L120 150 L120 222 L150 202"/><line x1="170" y1="131.9" x2="170" y2="203.9"/><line x1="194" y1="134.2" x2="194" y2="206.2"/><line x1="218" y1="136.5" x2="218" y2="208.5"/><line x1="242" y1="138.8" x2="242" y2="210.8"/><line x1="266" y1="141.0" x2="266" y2="213.0"/><line x1="290" y1="143.3" x2="290" y2="215.3"/><line x1="314" y1="145.6" x2="314" y2="217.6"/><line x1="338" y1="147.9" x2="338" y2="219.9"/><line class="strong" x1="330" y1="330" x2="300" y2="700"/><line class="strong" x1="610" y1="330" x2="640" y2="700"/><line class="strong" x1="380" y1="352" x2="360" y2="700"/><line class="strong" x1="560" y1="352" x2="580" y2="700"/><path d="M322 470 H618 M312 590 H628 M322 470 L628 590 M618 470 L312 590"/><circle cx="760" cy="560" r="70" class="strong"/><circle cx="760" cy="560" r="58"/><circle cx="760" cy="560" r="46"/><circle cx="760" cy="560" r="18" class="strong"/><line x1="778.0" y1="560.0" x2="810.9" y2="587.8"/><line x1="772.7" y1="572.7" x2="776.3" y2="615.7"/><line x1="760.0" y1="578.0" x2="732.2" y2="610.9"/><line x1="747.3" y1="572.7" x2="704.3" y2="576.3"/><line x1="742.0" y1="560.0" x2="709.1" y2="532.2"/><line x1="747.3" y1="547.3" x2="743.7" y2="504.3"/><line x1="760.0" y1="542.0" x2="787.8" y2="509.1"/><line x1="772.7" y1="547.3" x2="815.7" y2="543.7"/><path class="strong" d="M830 520 H960 V600 H830"/><line x1="842" y1="520" x2="842" y2="600"/><line x1="852" y1="520" x2="852" y2="600"/><line x1="862" y1="520" x2="862" y2="600"/><line x1="872" y1="520" x2="872" y2="600"/><line x1="882" y1="520" x2="882" y2="600"/><line x1="892" y1="520" x2="892" y2="600"/><line x1="902" y1="520" x2="902" y2="600"/><line x1="912" y1="520" x2="912" y2="600"/><line x1="922" y1="520" x2="922" y2="600"/><line x1="932" y1="520" x2="932" y2="600"/><line x1="942" y1="520" x2="942" y2="600"/><line x1="952" y1="520" x2="952" y2="600"/><path class="strong" d="M960 535 H990 V585 H960"/><path d="M760 490 V420 Q760 380 720 380 H600 M790 492 V420 Q790 350 720 350 H588"/></g></svg><div class="probe left" style="left:45.83%;top:30.88%" tabindex="0"><i class="dot" aria-hidden="true"></i><span class="chip health"><span class="ring"><svg width="58" height="58" viewBox="0 0 58 58"><circle cx="29" cy="29" r="24" fill="none" stroke="#e6e9ef" stroke-width="6"/><circle cx="29" cy="29" r="24" fill="none" stroke="#d97706" stroke-width="6" stroke-linecap="round" stroke-dasharray="69.4 150.8"/></svg><b class="num">46</b></span><span class="txt"><b>დანადგარის<br>ჯანმრთელობა</b><span class="more"><small>ციკლონი #1 · უარესდება</small></span></span></span></div><div class="probe left" style="left:39.06%;top:62.94%" tabindex="0"><i class="dot" aria-hidden="true"></i><span class="chip "><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg><span class="txt"><b>ტემპერატურა</b><span class="more"><small>კონუსი · 865 °C</small></span></span></span></div><div class="probe up" style="left:70.83%;top:76.47%" tabindex="0"><i class="dot" aria-hidden="true"></i><span class="chip "><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg><span class="txt"><b>ვიბრაცია</b><span class="more"><small>ვენტილატორის საკისარი · 3,1 g</small></span></span></span></div><div class="probe right" style="left:84.90%;top:76.47%" tabindex="0"><i class="dot" aria-hidden="true"></i><span class="chip "><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><span class="txt"><b>დენი</b><span class="more"><small>ძრავა · 41 A, მუშაობს</small></span></span></span></div></div>
+  </div>
+  <div class="wrap hero-in">
+    <p class="eyebrow">ძველი დანადგარის ჭკვიანი მონიტორინგი</p>
+    <h1>ქარხანა, რომელიც წინასწარ გაფრთხილებს: მეტი მუშაობა, ნაკლები ავარია</h1>
+    <p class="lead">ხუთი მზა მოწყობილობა და AI ანალიტიკოსი ძველ დანადგარს ციფრულს ხდის. გაფრთხილებას ქართულად იღებთ — ავარიამდე, არა მის შემდეგ.</p>
+    <div class="cta"><a class="btn primary" href="#pilot">პილოტის მოთხოვნა</a><a class="btn ghost" href="/#dashboard">ნახეთ ცოცხალი დემო</a></div>
+  </div>
+  <div class="start"><div class="wrap"><p>საიდან დავიწყოთ</p><ul><li><a href="/#dashboard"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>ცოცხალი მონიტორინგი</a></li><li><a href="#risk"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>გაჩერების თავიდან აცილება</a></li><li><a href="/#dashboard/reliability"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></svg>დანადგარის ჯანმრთელობა</a></li><li><a href="/#dashboard/manager"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>ანგარიშები და KPI</a></li><li><a href="/#dashboard/reliability"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>დაზიანების დიაგნოსტიკა</a></li><li><a href="/#dashboard/manager"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>ქარხნის რუკა</a></li></ul></div></div>
+</header>
+
+<div class="strip">
+  <div class="wrap">
+    <p>ვაშენებთ ქართული ქარხნებისთვის, სადაც დანადგარი ათწლეულებს ემსახურება</p>
+    <ul><li>ხის წარმოება</li><li>კვების პროდუქტები</li><li>მძიმე ინდუსტრია</li><li>მშენებლობა</li><li class="more">და სხვა</li></ul>
+  </div>
+</div>
+
+<section id="risk">
+  <div class="wrap">
+    <h2>ყველა რისკი დაინახეთ, სანამ წარმოებას შეეხება</h2>
+    <div class="risk-view">
+      <div class="map"><svg class="plan" viewBox="0 0 1000 560" role="img" aria-label="ცემენტის ქარხნის გეგმა, 15 დანადგარი სენსორებით"><defs><pattern id="yard" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" class="hatch"/></pattern><pattern id="grate" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><line x1="0" y1="0" x2="0" y2="6" class="hatch-dark"/></pattern><symbol id="i-motor" viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="10" rx="1.5"/><path d="M6.5 7v10M9.5 7v10M12.5 7v10M15 12h6M5 20h8"/></symbol><symbol id="i-fan" viewBox="0 0 24 24"><path d="M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618l1.45-5.412Z"/><path d="M12 12v.01"/></symbol><symbol id="i-thermo" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol></defs><polyline class="contour" points="1010,32.7 1008.3,33.3 1006.6,33.7 1004.8,33.7 1003.1,33.3 1001.5,32.6 1000,31.6 998.6,30.3 997.4,28.8 996.2,27.3 995.2,25.7 994.2,24.2 993.2,22.9 992.2,21.7 991.2,20.7 990,20 988.6,19.4 987.1,19 985.5,18.7 983.7,18.4 981.9,18.1 980,17.7 978.1,17.2 976.4,16.5 974.8,15.5 973.5,14.4 972.5,13 971.8,11.4 971.4,9.7 971.3,7.9 971.4,6 971.8,4.1 972.3,2.2 972.9,0.5 973.5,-1.2 973.9,-2.8 974.2,-4.3 974.2,-5.8 974,-7.2 973.6,-8.6 973,-10"/><polyline class="contour" points="1010,49.3 1007.7,48.6 1005.4,48 1003.2,47.6 1000.9,47.4 998.6,47.4 996.2,47.6 993.7,47.9 991.1,48.2 988.4,48.4 985.8,48.5 983.1,48.4 980.4,48 977.9,47.3 975.5,46.2 973.4,44.8 971.4,43.1 969.7,41.1 968.3,38.9 967.1,36.5 966,34 965.1,31.5 964.3,29 963.5,26.6 962.7,24.4 961.7,22.3 960.5,20.3 959.2,18.4 957.7,16.6 956.1,14.9 954.3,13.1 952.4,11.2 950.6,9.3 948.9,7.2 947.3,5 946,2.7 945.1,0.3 944.5,-2.2 944.3,-4.8 944.5,-7.4 945,-10"/><polyline class="contour" points="1010,76.7 1006.6,77.3 1003.1,77.6 999.7,77.4 996.3,76.8 992.9,75.7 989.8,74.3 986.7,72.6 983.8,70.6 981,68.5 978.4,66.3 975.8,64.1 973.3,62 970.8,60.1 968.2,58.2 965.5,56.6 962.8,55 959.9,53.6 956.9,52.2 953.8,50.8 950.7,49.3 947.6,47.7 944.6,45.8 941.8,43.8 939.2,41.4 936.9,38.8 935,36 933.4,32.9 932.2,29.6 931.4,26.3 930.9,22.8 930.6,19.3 930.6,15.8 930.6,12.4 930.7,9 930.8,5.8 930.7,2.6 930.5,-0.6 930.2,-3.7 929.6,-6.8 928.9,-10"/><polyline class="contour" points="1010,93.3 1006,92.5 1002,91.8 998,91.3 994,90.9 990,90.6 985.9,90.5 981.7,90.3 977.5,90.1 973.2,89.8 968.9,89.2 964.6,88.4 960.4,87.3 956.4,85.7 952.5,83.8 948.9,81.4 945.6,78.7 942.5,75.6 939.7,72.3 937.2,68.7 935,65 932.9,61.3 930.9,57.5 929,53.9 927.1,50.2 925.1,46.7 923,43.3 920.8,39.9 918.5,36.6 916.1,33.3 913.6,29.9 911.1,26.5 908.7,22.9 906.5,19.2 904.5,15.3 902.8,11.3 901.6,7.2 900.8,2.9 900.4,-1.4 900.5,-5.7 901.1,-10"/><polyline class="contour" points="1010,120.8 1004.8,121.3 999.7,121.5 994.5,121.1 989.4,120.2 984.4,118.8 979.5,117 974.8,114.9 970.2,112.4 965.8,109.7 961.6,106.9 957.4,104.1 953.3,101.2 949.3,98.4 945.2,95.7 941.1,93.2 936.9,90.6 932.6,88.2 928.3,85.7 923.9,83.1 919.5,80.5 915.3,77.6 911.1,74.4 907.2,71 903.6,67.3 900.3,63.3 897.5,59 895,54.4 893,49.6 891.5,44.7 890.3,39.6 889.4,34.5 888.8,29.4 888.3,24.3 888,19.3 887.7,14.3 887.3,9.4 886.9,4.6 886.3,-0.3 885.6,-5.1 884.9,-10"/><polyline class="contour" points="1010,137.2 1004.2,136.4 998.5,135.7 992.8,135 987.1,134.4 981.4,133.8 975.6,133.3 969.7,132.7 963.9,132 957.9,131.1 952,130 946.2,128.4 940.4,126.5 934.9,124.1 929.5,121.3 924.5,118 919.7,114.3 915.3,110.1 911.2,105.7 907.4,101 903.9,96.1 900.6,91.1 897.5,86.1 894.5,81.1 891.5,76.1 888.5,71.2 885.5,66.3 882.4,61.5 879.3,56.6 876.1,51.7 872.9,46.8 869.8,41.7 866.8,36.5 864.1,31.2 861.7,25.6 859.6,19.9 858.1,14.1 857.1,8.1 856.6,2.1 856.6,-4 857.1,-10"/><polyline class="contour" points="1010,164.8 1003.1,165.4 996.2,165.3 989.3,164.8 982.5,163.6 975.8,162 969.2,159.8 962.9,157.2 956.7,154.2 950.6,150.9 944.8,147.5 939,144 933.4,140.4 927.8,136.8 922.2,133.3 916.6,129.7 911,126.3 905.3,122.8 899.7,119.2 894,115.5 888.4,111.6 882.9,107.5 877.6,103.1 872.6,98.3 868,93.2 863.7,87.7 859.9,82 856.7,75.9 853.9,69.6 851.5,63 849.7,56.4 848.2,49.7 847,43 846.1,36.2 845.3,29.5 844.6,22.9 843.9,16.3 843.2,9.7 842.4,3.2 841.6,-3.4 840.8,-10"/><polyline class="contour" points="1010,181.2 1002.5,180.4 995.1,179.5 987.7,178.7 980.2,177.9 972.8,177 965.3,176.1 957.8,175.1 950.2,173.9 942.7,172.5 935.2,170.7 927.7,168.4 920.4,165.8 913.4,162.5 906.6,158.8 900,154.6 893.9,149.8 888.1,144.6 882.7,139.1 877.6,133.2 872.8,127.2 868.4,120.9 864.1,114.6 860,108.3 855.9,101.9 852,95.6 848,89.3 844,83 840,76.6 836.1,70.2 832.2,63.7 828.4,57 824.9,50.2 821.6,43.1 818.8,35.9 816.5,28.5 814.6,20.9 813.4,13.3 812.7,5.5 812.7,-2.2 813.2,-10"/><polyline class="contour" points="-10,539.4 -8.8,538.4 -7.4,537.5 -6.1,536.9 -4.7,536.6 -3.4,536.7 -2.1,537 -0.9,537.8 0.1,538.8 1.1,540 1.8,541.4 2.5,542.9 3.1,544.4 3.6,545.8 4.1,547 4.7,548.1 5.3,548.9 6.1,549.6 7.1,550 8.2,550.3 9.5,550.5 11,550.6 12.6,550.7 14.2,550.9 15.7,551.3 17.2,551.8 18.5,552.5 19.5,553.5 20.3,554.6 20.7,555.8 20.9,557.2 20.7,558.7 20.3,560.2 19.6,561.6 18.9,563.1 18.1,564.4 17.3,565.7 16.7,566.8 16.2,567.9 16,569 16,570"/><polyline class="contour" points="-10,516.1 -7.9,516 -5.8,516.3 -3.7,517 -1.8,518 0.1,519.2 1.8,520.7 3.5,522.2 5,523.8 6.5,525.3 7.9,526.7 9.4,528 10.9,529 12.5,529.8 14.2,530.5 16.1,530.9 18.1,531.3 20.2,531.7 22.4,532.1 24.6,532.6 26.8,533.2 28.8,534.1 30.7,535.2 32.3,536.6 33.7,538.3 34.7,540.1 35.4,542.1 35.9,544.3 36,546.6 35.9,548.8 35.7,551.1 35.4,553.2 35.2,555.3 35,557.3 35,559.2 35.1,561 35.5,562.8 36.1,564.5 36.9,566.3 37.9,568.1 39,570"/><polyline class="contour" points="-10,497.5 -7.2,498.5 -4.5,499.7 -1.8,501 0.7,502.5 3.2,503.8 5.6,505.1 8,506.3 10.4,507.2 12.9,508 15.4,508.6 18.1,509 20.9,509.4 23.7,509.8 26.6,510.2 29.5,510.8 32.4,511.6 35.2,512.7 37.8,514 40.2,515.7 42.3,517.7 44.1,520 45.7,522.5 46.9,525.2 47.8,528 48.5,530.9 49.1,533.8 49.5,536.7 50,539.4 50.5,542.1 51.1,544.7 51.9,547.2 52.9,549.6 54.1,551.9 55.4,554.3 56.8,556.7 58.3,559.2 59.8,561.7 61.1,564.4 62.2,567.2 63.1,570"/><polyline class="contour" points="-10,481.8 -6.6,482.8 -3.2,483.7 0.1,484.4 3.5,485.1 6.8,485.5 10.2,485.8 13.7,486 17.2,486.2 20.9,486.3 24.6,486.6 28.2,487 31.9,487.7 35.5,488.7 39,490.1 42.2,491.9 45.2,494 48,496.5 50.4,499.2 52.6,502.3 54.5,505.5 56.2,508.8 57.7,512.1 59.2,515.5 60.5,518.8 61.9,521.9 63.4,525 65,528 66.8,530.9 68.7,533.7 70.7,536.6 72.8,539.4 75,542.4 77,545.4 79,548.6 80.7,552 82.1,555.4 83.1,559 83.7,562.6 83.9,566.3 83.6,570"/><polyline class="contour" points="-10,464 -5.8,463.9 -1.6,463.6 2.6,463.3 6.9,463 11.3,462.7 15.8,462.6 20.3,462.6 24.8,463 29.2,463.8 33.5,464.9 37.7,466.5 41.7,468.5 45.5,470.9 49,473.7 52.3,476.8 55.3,480.1 58.1,483.6 60.7,487.2 63.2,490.8 65.7,494.3 68.2,497.8 70.7,501.1 73.3,504.4 76,507.5 78.8,510.7 81.7,513.8 84.7,517 87.6,520.3 90.5,523.7 93.2,527.3 95.7,531 97.8,535 99.5,539.1 100.8,543.4 101.7,547.8 102.1,552.2 102,556.7 101.6,561.2 100.8,565.6 99.8,570"/><polyline class="contour" points="-30,126.1 -25.8,126.3 -21.8,128 -18.2,130.7 -15,133.8 -12.1,136.7 -9.1,139 -5.8,140.5 -1.9,141.3 2.4,142.1 6.8,143.2 10.7,145.2 13.7,148.3 15.4,152.1 16,156.6 15.7,161.1 15.2,165.3 15,169.2 15.5,172.8 16.9,176.3 19,180 21,184 22.3,188.3 22.4,192.6 21.1,196.6 18.5,200.1 14.9,202.9 11.2,205.2 7.7,207.4 5,209.9 2.9,212.9 1.2,216.6 -0.5,220.6 -2.7,224.6 -5.6,227.8 -9.3,229.9 -13.6,230.5 -18,229.9 -22.3,228.6 -26.3,227.1 -30,226.1"/><polyline class="contour" points="-30,105.3 -24,103.6 -17.8,103.1 -11.8,104.3 -6.3,107 -1.3,110.8 3,115.2 7.1,119.5 11.2,123.3 15.7,126.5 20.7,129.3 26.1,132.1 31.4,135.4 36,139.5 39.5,144.6 41.5,150.4 42.1,156.6 41.6,162.8 40.7,168.8 40.1,174.5 40.1,180 40.8,185.6 41.9,191.4 42.9,197.5 43.1,203.8 42,209.8 39.3,215.3 35.3,220 30.3,223.8 25.1,227 20,230 15.5,233.2 11.4,237 7.6,241.4 3.6,246 -0.9,250.3 -6,253.8 -11.8,255.8 -17.9,256.2 -24.1,255.2 -30,253.3"/><polyline class="contour" points="-30,85.3 -22.4,83.9 -14.6,82.7 -6.5,82.2 1.5,83.2 9,85.9 15.8,90.1 21.7,95.6 26.9,101.7 31.7,107.8 36.5,113.5 41.7,118.8 47.3,123.8 53.2,129 58.9,134.7 63.7,141.2 67,148.5 68.6,156.3 68.6,164.4 67.5,172.3 65.7,180 64,187.4 62.9,194.7 62.3,202.2 62,209.9 61.3,217.8 59.8,225.8 56.9,233.2 52.4,239.9 46.5,245.4 39.8,249.8 32.7,253.4 25.7,256.7 19.1,260.2 12.9,264.1 6.7,268.6 0.3,273.1 -6.6,277.3 -14.1,280.3 -22,281.7 -30,281.3"/><polyline class="contour" points="-30,61.5 -20.7,62.4 -11.4,62.8 -1.9,63 7.8,63.6 17.6,65 27.1,68 35.8,72.6 43.5,78.9 50,86.4 55.5,94.5 60.6,102.7 65.5,110.6 70.8,118.2 76.5,125.8 82.2,133.5 87.6,141.8 91.8,150.7 94.4,160.3 95.1,170.2 94,180 91.5,189.6 88.3,198.7 85.1,207.6 82.2,216.5 79.8,225.5 77.4,234.7 74.6,244.1 70.9,253.3 65.7,261.7 59,269 51,274.9 42.2,279.4 33,282.9 24,285.9 15.2,289 6.6,292.6 -2,296.4 -10.9,300.3 -20.3,303.5 -30,305.5"/><rect class="road" x="26" y="300" width="944" height="18"/><rect class="road" x="312" y="318" width="16" height="214"/><rect class="road" x="575" y="32" width="16" height="268"/><line class="curb" x1="26" y1="300" x2="575" y2="300"/><line class="curb" x1="591" y1="300" x2="970" y2="300"/><line class="curb" x1="26" y1="318" x2="312" y2="318"/><line class="curb" x1="328" y1="318" x2="970" y2="318"/><line class="curb" x1="312" y1="318" x2="312" y2="532"/><line class="curb" x1="328" y1="318" x2="328" y2="532"/><line class="curb" x1="575" y1="32" x2="575" y2="300"/><line class="curb" x1="591" y1="32" x2="591" y2="300"/><line class="lane" x1="30" y1="309" x2="966" y2="309"/><line class="lane" x1="320" y1="322" x2="320" y2="528"/><line class="lane" x1="583" y1="36" x2="583" y2="296"/><polygon class="site" points="30,40 560,28 880,38 966,110 970,526 40,530 22,300"/><circle class="tree" cx="292" cy="70" r="12"/><circle class="tree" cx="292" cy="70" r="3.6"/><line class="tree" x1="296.2" y1="69.6" x2="302.1" y2="68.9"/><line class="tree" x1="295.2" y1="72.7" x2="299.9" y2="76.5"/><line class="tree" x1="290.7" y1="74" x2="288.8" y2="79.7"/><line class="tree" x1="288.8" y1="72.7" x2="284.2" y2="76.6"/><line class="tree" x1="288.3" y1="68.1" x2="282.9" y2="65.4"/><line class="tree" x1="290.7" y1="66" x2="288.9" y2="60.3"/><line class="tree" x1="293.7" y1="66.1" x2="296" y2="60.6"/><circle class="tree" cx="312" cy="98" r="9"/><circle class="tree" cx="312" cy="98" r="2.7"/><line class="tree" x1="315.1" y1="98" x2="319.6" y2="98"/><line class="tree" x1="314.6" y1="99.8" x2="318.2" y2="102.4"/><line class="tree" x1="311.4" y1="101.1" x2="310.6" y2="105.5"/><line class="tree" x1="309.6" y1="100" x2="306.2" y2="103"/><line class="tree" x1="308.9" y1="97.4" x2="304.5" y2="96.5"/><line class="tree" x1="311.2" y1="95" x2="310" y2="90.6"/><line class="tree" x1="314.4" y1="96" x2="317.8" y2="93.1"/><circle class="tree" cx="285" cy="118" r="10"/><circle class="tree" cx="285" cy="118" r="3"/><line class="tree" x1="288.4" y1="117.2" x2="293.3" y2="116.1"/><line class="tree" x1="287.6" y1="120.3" x2="291.3" y2="123.7"/><line class="tree" x1="284" y1="121.3" x2="282.5" y2="126.1"/><line class="tree" x1="281.6" y1="118.6" x2="276.6" y2="119.5"/><line class="tree" x1="281.9" y1="116.3" x2="277.5" y2="114"/><line class="tree" x1="284" y1="114.6" x2="282.6" y2="109.8"/><line class="tree" x1="287.9" y1="116" x2="292" y2="113.1"/><circle class="tree" cx="640" cy="70" r="11"/><circle class="tree" cx="640" cy="70" r="3.3"/><line class="tree" x1="643.7" y1="69" x2="649" y2="67.5"/><line class="tree" x1="641.7" y1="73.5" x2="644.1" y2="78.4"/><line class="tree" x1="639.6" y1="73.8" x2="639.1" y2="79.3"/><line class="tree" x1="637" y1="72.4" x2="632.6" y2="75.7"/><line class="tree" x1="636.2" y1="69.2" x2="630.9" y2="68"/><line class="tree" x1="638.7" y1="66.4" x2="636.9" y2="61.2"/><line class="tree" x1="642.9" y1="67.5" x2="647.1" y2="63.9"/><circle class="tree" cx="668" cy="92" r="13"/><circle class="tree" cx="668" cy="92" r="3.9"/><line class="tree" x1="672.5" y1="91.1" x2="678.8" y2="89.9"/><line class="tree" x1="670.7" y1="95.7" x2="674.5" y2="101"/><line class="tree" x1="666.6" y1="96.3" x2="664.7" y2="102.5"/><line class="tree" x1="664.1" y1="94.3" x2="658.4" y2="97.5"/><line class="tree" x1="664" y1="89.9" x2="658.2" y2="86.9"/><line class="tree" x1="665.9" y1="88" x2="662.8" y2="82.2"/><line class="tree" x1="669.8" y1="87.8" x2="672.4" y2="81.9"/><circle class="tree" cx="700" cy="64" r="9"/><circle class="tree" cx="700" cy="64" r="2.7"/><line class="tree" x1="703.1" y1="63.4" x2="707.5" y2="62.7"/><line class="tree" x1="701.7" y1="66.7" x2="704.1" y2="70.5"/><line class="tree" x1="699.4" y1="67.1" x2="698.6" y2="71.5"/><line class="tree" x1="697.3" y1="65.7" x2="693.5" y2="68.1"/><line class="tree" x1="697.2" y1="62.5" x2="693.3" y2="60.3"/><line class="tree" x1="699.2" y1="60.9" x2="698.1" y2="56.6"/><line class="tree" x1="701.7" y1="61.3" x2="704" y2="57.5"/><circle class="tree" cx="726" cy="98" r="11"/><circle class="tree" cx="726" cy="98" r="3.3"/><line class="tree" x1="729.8" y1="98.7" x2="735.2" y2="99.6"/><line class="tree" x1="728" y1="101.3" x2="730.9" y2="106"/><line class="tree" x1="725.7" y1="101.8" x2="725.3" y2="107.3"/><line class="tree" x1="722.5" y1="99.5" x2="717.4" y2="101.7"/><line class="tree" x1="722.6" y1="96.3" x2="717.6" y2="93.8"/><line class="tree" x1="726" y1="94.2" x2="726" y2="88.7"/><line class="tree" x1="728.8" y1="95.3" x2="732.8" y2="91.6"/><circle class="tree" cx="52" cy="210" r="9"/><circle class="tree" cx="52" cy="210" r="2.7"/><line class="tree" x1="55.1" y1="209.6" x2="59.6" y2="209"/><line class="tree" x1="53.2" y1="212.9" x2="54.9" y2="217.1"/><line class="tree" x1="52" y1="213.1" x2="52" y2="217.6"/><line class="tree" x1="49.2" y1="211.5" x2="45.3" y2="213.7"/><line class="tree" x1="49.4" y1="208.2" x2="45.7" y2="205.7"/><line class="tree" x1="50.7" y1="207.1" x2="48.8" y2="203.1"/><line class="tree" x1="53.9" y1="207.5" x2="56.7" y2="204"/><circle class="tree" cx="48" cy="250" r="11"/><circle class="tree" cx="48" cy="250" r="3.3"/><line class="tree" x1="51.7" y1="248.9" x2="57" y2="247.4"/><line class="tree" x1="50.1" y1="253.2" x2="53.1" y2="257.9"/><line class="tree" x1="46.6" y1="253.6" x2="44.5" y2="258.7"/><line class="tree" x1="44.5" y1="251.5" x2="39.4" y2="253.7"/><line class="tree" x1="45" y1="247.6" x2="40.7" y2="244.2"/><line class="tree" x1="46.7" y1="246.4" x2="44.9" y2="241.2"/><line class="tree" x1="50.7" y1="247.3" x2="54.6" y2="243.4"/><circle class="tree" cx="930" cy="260" r="10"/><circle class="tree" cx="930" cy="260" r="3"/><line class="tree" x1="933.5" y1="260.2" x2="938.5" y2="260.5"/><line class="tree" x1="932" y1="262.8" x2="935" y2="266.9"/><line class="tree" x1="929.3" y1="263.4" x2="928.3" y2="268.3"/><line class="tree" x1="926.6" y1="260.8" x2="921.8" y2="262.1"/><line class="tree" x1="927.4" y1="257.7" x2="923.6" y2="254.4"/><line class="tree" x1="929.2" y1="256.6" x2="928" y2="251.7"/><line class="tree" x1="932.4" y1="257.5" x2="935.9" y2="253.9"/><circle class="tree" cx="948" cy="236" r="8"/><circle class="tree" cx="948" cy="236" r="2.4"/><line class="tree" x1="950.7" y1="235.3" x2="954.6" y2="234.2"/><line class="tree" x1="949.5" y1="238.4" x2="951.6" y2="241.8"/><line class="tree" x1="947.1" y1="238.7" x2="945.9" y2="242.5"/><line class="tree" x1="945.2" y1="236.4" x2="941.3" y2="237"/><line class="tree" x1="945.8" y1="234.3" x2="942.6" y2="231.9"/><line class="tree" x1="947" y1="233.4" x2="945.6" y2="229.6"/><line class="tree" x1="949.6" y1="233.7" x2="951.9" y2="230.4"/><circle class="tree" cx="540" cy="500" r="10"/><circle class="tree" cx="540" cy="500" r="3"/><line class="tree" x1="543.5" y1="500.4" x2="548.5" y2="500.9"/><line class="tree" x1="542.9" y1="502" x2="547" y2="504.9"/><line class="tree" x1="539.3" y1="503.4" x2="538.3" y2="508.3"/><line class="tree" x1="537.2" y1="502.1" x2="533.2" y2="505.1"/><line class="tree" x1="536.6" y1="499.2" x2="531.7" y2="498.2"/><line class="tree" x1="538.4" y1="496.9" x2="536" y2="492.5"/><line class="tree" x1="542.6" y1="497.6" x2="546.3" y2="494.3"/><circle class="tree" cx="565" cy="512" r="8"/><circle class="tree" cx="565" cy="512" r="2.4"/><line class="tree" x1="567.7" y1="511.4" x2="571.6" y2="510.5"/><line class="tree" x1="567.1" y1="513.9" x2="570" y2="516.6"/><line class="tree" x1="564.6" y1="514.8" x2="563.9" y2="518.7"/><line class="tree" x1="562.3" y1="512.6" x2="558.4" y2="513.5"/><line class="tree" x1="562.3" y1="511.5" x2="558.3" y2="510.7"/><line class="tree" x1="564.3" y1="509.3" x2="563.3" y2="505.4"/><line class="tree" x1="566.8" y1="509.9" x2="569.4" y2="506.8"/><rect class="wall" x="70" y="58" width="200" height="92"/><rect class="inner" x="73" y="61" width="194" height="86"/><line class="room" x1="103.3" y1="61" x2="103.3" y2="113.1"/><line class="room" x1="103.3" y1="123.1" x2="103.3" y2="147"/><line class="room" x1="136.7" y1="61" x2="136.7" y2="110.7"/><line class="room" x1="136.7" y1="120.7" x2="136.7" y2="147"/><line class="room" x1="170" y1="61" x2="170" y2="112.4"/><line class="room" x1="170" y1="122.4" x2="170" y2="147"/><line class="room" x1="203.3" y1="61" x2="203.3" y2="90.8"/><line class="room" x1="203.3" y1="100.8" x2="203.3" y2="147"/><line class="room" x1="236.7" y1="61" x2="236.7" y2="95.9"/><line class="room" x1="236.7" y1="105.9" x2="236.7" y2="147"/><line class="room" x1="73" y1="104" x2="150.9" y2="104"/><line class="room" x1="160.9" y1="104" x2="267" y2="104"/><rect class="col" x="68" y="56" width="4" height="4"/><rect class="col" x="268" y="56" width="4" height="4"/><rect class="col" x="68" y="148" width="4" height="4"/><rect class="col" x="268" y="148" width="4" height="4"/><line class="stall" x1="74" y1="160" x2="74" y2="186"/><line class="stall" x1="86" y1="160" x2="86" y2="186"/><line class="stall" x1="98" y1="160" x2="98" y2="186"/><line class="stall" x1="110" y1="160" x2="110" y2="186"/><line class="stall" x1="122" y1="160" x2="122" y2="186"/><line class="stall" x1="134" y1="160" x2="134" y2="186"/><line class="stall" x1="146" y1="160" x2="146" y2="186"/><line class="stall" x1="158" y1="160" x2="158" y2="186"/><line class="stall" x1="170" y1="160" x2="170" y2="186"/><line class="stall" x1="182" y1="160" x2="182" y2="186"/><line class="stall" x1="194" y1="160" x2="194" y2="186"/><line class="stall" x1="206" y1="160" x2="206" y2="186"/><line class="stall" x1="218" y1="160" x2="218" y2="186"/><line class="stall" x1="230" y1="160" x2="230" y2="186"/><line class="stall" x1="242" y1="160" x2="242" y2="186"/><line class="stall" x1="254" y1="160" x2="254" y2="186"/><line class="stall" x1="266" y1="160" x2="266" y2="186"/><line class="stall" x1="70" y1="186" x2="270" y2="186"/><rect class="wall" x="86" y="214" width="84" height="68"/><rect class="inner" x="89" y="217" width="78" height="62"/><line class="room" x1="128" y1="217" x2="128" y2="253.5"/><line class="room" x1="128" y1="263.5" x2="128" y2="279"/><rect class="col" x="84" y="212" width="4" height="4"/><rect class="col" x="168" y="212" width="4" height="4"/><rect class="col" x="84" y="280" width="4" height="4"/><rect class="col" x="168" y="280" width="4" height="4"/><circle class="equip" cx="128" cy="248" r="16"/><rect class="wall" x="196" y="214" width="76" height="64"/><rect class="inner" x="199" y="217" width="70" height="58"/><line class="room" x1="234" y1="217" x2="234" y2="252.7"/><line class="room" x1="234" y1="262.7" x2="234" y2="275"/><line class="room" x1="199" y1="246" x2="215.7" y2="246"/><line class="room" x1="225.7" y1="246" x2="269" y2="246"/><rect class="col" x="194" y="212" width="4" height="4"/><rect class="col" x="270" y="212" width="4" height="4"/><rect class="col" x="194" y="276" width="4" height="4"/><rect class="col" x="270" y="276" width="4" height="4"/><rect class="yard" x="46" y="336" width="252" height="178"/><ellipse class="pile" cx="110" cy="392" rx="46" ry="24"/><ellipse class="pile-top" cx="110" cy="392" rx="21" ry="10"/><ellipse class="pile" cx="222" cy="398" rx="52" ry="28"/><ellipse class="pile-top" cx="222" cy="398" rx="23" ry="11"/><ellipse class="pile" cx="160" cy="470" rx="64" ry="24"/><ellipse class="pile-top" cx="160" cy="470" rx="29" ry="10"/><path class="belt-edge" d="M176 440 L140 282"/><path class="belt" d="M176 440 L140 282"/><path class="belt-edge" d="M170 226 L186 204 L336 204"/><path class="belt" d="M170 226 L186 204 L336 204"/><path class="belt-edge" d="M410 190 L418 152"/><path class="belt" d="M410 190 L418 152"/><path class="belt-edge" d="M852 242 L786 336"/><path class="belt" d="M852 242 L786 336"/><path class="belt-edge" d="M800 380 L822 374"/><path class="belt" d="M800 380 L822 374"/><rect class="wall" x="330" y="186" width="142" height="98"/><rect class="inner" x="333" y="189" width="136" height="92"/><line class="room" x1="401" y1="189" x2="401" y2="217.3"/><line class="room" x1="401" y1="227.3" x2="401" y2="281"/><rect class="col" x="328" y="184" width="4" height="4"/><rect class="col" x="470" y="184" width="4" height="4"/><rect class="col" x="328" y="282" width="4" height="4"/><rect class="col" x="470" y="282" width="4" height="4"/><circle class="equip" cx="366" cy="236" r="21"/><circle class="equip" cx="366" cy="236" r="8"/><circle class="equip" cx="436" cy="236" r="21"/><circle class="equip" cx="436" cy="236" r="8"/><rect class="wall" x="378" y="48" width="86" height="104"/><rect class="inner" x="381" y="51" width="80" height="98"/><rect class="col" x="376" y="46" width="4" height="4"/><rect class="col" x="462" y="46" width="4" height="4"/><rect class="col" x="376" y="150" width="4" height="4"/><rect class="col" x="462" y="150" width="4" height="4"/><circle class="equip" cx="400" cy="74" r="15"/><circle class="equip" cx="400" cy="74" r="5"/><circle class="equip" cx="442" cy="74" r="15"/><circle class="equip" cx="442" cy="74" r="5"/><circle class="equip" cx="400" cy="122" r="15"/><circle class="equip" cx="400" cy="122" r="5"/><circle class="equip" cx="442" cy="122" r="15"/><circle class="equip" cx="442" cy="122" r="5"/><line class="equip" x1="464" y1="108" x2="470" y2="108"/><line class="equip" x1="464" y1="132" x2="470" y2="132"/><rect class="wall hot" x="470" y="98" width="48" height="44"/><rect class="inner" x="473" y="101" width="42" height="38"/><rect class="col" x="468" y="96" width="4" height="4"/><rect class="col" x="516" y="96" width="4" height="4"/><rect class="col" x="468" y="140" width="4" height="4"/><rect class="col" x="516" y="140" width="4" height="4"/><circle class="equip" cx="494" cy="120" r="13"/><g transform="rotate(6 522 176)"><rect class="wall" x="522" y="165" width="288" height="22" rx="11"/><line class="room" x1="530" y1="176" x2="802" y2="176"/><rect class="tyre" x="587" y="158" width="10" height="36"/><rect class="tyre" x="667" y="158" width="10" height="36"/><rect class="tyre" x="753" y="158" width="10" height="36"/><circle class="equip" cx="632" cy="200" r="9"/></g><rect class="wall" x="812" y="152" width="100" height="90"/><rect class="inner" x="815" y="155" width="94" height="84"/><rect class="col" x="810" y="150" width="4" height="4"/><rect class="col" x="910" y="150" width="4" height="4"/><rect class="col" x="810" y="240" width="4" height="4"/><rect class="col" x="910" y="240" width="4" height="4"/><rect class="grate" x="818" y="158" width="88" height="78"/><rect class="wall" x="610" y="334" width="190" height="100"/><rect class="inner" x="613" y="337" width="184" height="94"/><line class="room" x1="673.3" y1="337" x2="673.3" y2="368.3"/><line class="room" x1="673.3" y1="378.3" x2="673.3" y2="431"/><line class="room" x1="736.7" y1="337" x2="736.7" y2="368.3"/><line class="room" x1="736.7" y1="378.3" x2="736.7" y2="431"/><rect class="col" x="608" y="332" width="4" height="4"/><rect class="col" x="798" y="332" width="4" height="4"/><rect class="col" x="608" y="432" width="4" height="4"/><rect class="col" x="798" y="432" width="4" height="4"/><circle class="equip" cx="662" cy="384" r="19"/><circle class="equip" cx="748" cy="384" r="19"/><rect class="wall" x="494" y="340" width="92" height="62"/><rect class="inner" x="497" y="343" width="86" height="56"/><line class="room" x1="540" y1="343" x2="540" y2="365.6"/><line class="room" x1="540" y1="375.6" x2="540" y2="399"/><rect class="col" x="492" y="338" width="4" height="4"/><rect class="col" x="584" y="338" width="4" height="4"/><rect class="col" x="492" y="400" width="4" height="4"/><rect class="col" x="584" y="400" width="4" height="4"/><rect class="wall" x="344" y="336" width="132" height="92"/><rect class="inner" x="347" y="339" width="126" height="86"/><line class="room" x1="388" y1="339" x2="388" y2="380.3"/><line class="room" x1="388" y1="390.3" x2="388" y2="425"/><line class="room" x1="432" y1="339" x2="432" y2="368.3"/><line class="room" x1="432" y1="378.3" x2="432" y2="425"/><line class="room" x1="347" y1="382" x2="372.3" y2="382"/><line class="room" x1="382.3" y1="382" x2="473" y2="382"/><rect class="col" x="342" y="334" width="4" height="4"/><rect class="col" x="474" y="334" width="4" height="4"/><rect class="col" x="342" y="426" width="4" height="4"/><rect class="col" x="474" y="426" width="4" height="4"/><line class="rail" x1="340" y1="468" x2="804" y2="468"/><line class="rail" x1="340" y1="476" x2="804" y2="476"/><line class="sleeper" x1="344" y1="465" x2="344" y2="479"/><line class="sleeper" x1="352" y1="465" x2="352" y2="479"/><line class="sleeper" x1="360" y1="465" x2="360" y2="479"/><line class="sleeper" x1="368" y1="465" x2="368" y2="479"/><line class="sleeper" x1="376" y1="465" x2="376" y2="479"/><line class="sleeper" x1="384" y1="465" x2="384" y2="479"/><line class="sleeper" x1="392" y1="465" x2="392" y2="479"/><line class="sleeper" x1="400" y1="465" x2="400" y2="479"/><line class="sleeper" x1="408" y1="465" x2="408" y2="479"/><line class="sleeper" x1="416" y1="465" x2="416" y2="479"/><line class="sleeper" x1="424" y1="465" x2="424" y2="479"/><line class="sleeper" x1="432" y1="465" x2="432" y2="479"/><line class="sleeper" x1="440" y1="465" x2="440" y2="479"/><line class="sleeper" x1="448" y1="465" x2="448" y2="479"/><line class="sleeper" x1="456" y1="465" x2="456" y2="479"/><line class="sleeper" x1="464" y1="465" x2="464" y2="479"/><line class="sleeper" x1="472" y1="465" x2="472" y2="479"/><line class="sleeper" x1="480" y1="465" x2="480" y2="479"/><line class="sleeper" x1="488" y1="465" x2="488" y2="479"/><line class="sleeper" x1="496" y1="465" x2="496" y2="479"/><line class="sleeper" x1="504" y1="465" x2="504" y2="479"/><line class="sleeper" x1="512" y1="465" x2="512" y2="479"/><line class="sleeper" x1="520" y1="465" x2="520" y2="479"/><line class="sleeper" x1="528" y1="465" x2="528" y2="479"/><line class="sleeper" x1="536" y1="465" x2="536" y2="479"/><line class="sleeper" x1="544" y1="465" x2="544" y2="479"/><line class="sleeper" x1="552" y1="465" x2="552" y2="479"/><line class="sleeper" x1="560" y1="465" x2="560" y2="479"/><line class="sleeper" x1="568" y1="465" x2="568" y2="479"/><line class="sleeper" x1="576" y1="465" x2="576" y2="479"/><line class="sleeper" x1="584" y1="465" x2="584" y2="479"/><line class="sleeper" x1="592" y1="465" x2="592" y2="479"/><line class="sleeper" x1="600" y1="465" x2="600" y2="479"/><line class="sleeper" x1="608" y1="465" x2="608" y2="479"/><line class="sleeper" x1="616" y1="465" x2="616" y2="479"/><line class="sleeper" x1="624" y1="465" x2="624" y2="479"/><line class="sleeper" x1="632" y1="465" x2="632" y2="479"/><line class="sleeper" x1="640" y1="465" x2="640" y2="479"/><line class="sleeper" x1="648" y1="465" x2="648" y2="479"/><line class="sleeper" x1="656" y1="465" x2="656" y2="479"/><line class="sleeper" x1="664" y1="465" x2="664" y2="479"/><line class="sleeper" x1="672" y1="465" x2="672" y2="479"/><line class="sleeper" x1="680" y1="465" x2="680" y2="479"/><line class="sleeper" x1="688" y1="465" x2="688" y2="479"/><line class="sleeper" x1="696" y1="465" x2="696" y2="479"/><line class="sleeper" x1="704" y1="465" x2="704" y2="479"/><line class="sleeper" x1="712" y1="465" x2="712" y2="479"/><line class="sleeper" x1="720" y1="465" x2="720" y2="479"/><line class="sleeper" x1="728" y1="465" x2="728" y2="479"/><line class="sleeper" x1="736" y1="465" x2="736" y2="479"/><line class="sleeper" x1="744" y1="465" x2="744" y2="479"/><line class="sleeper" x1="752" y1="465" x2="752" y2="479"/><line class="sleeper" x1="760" y1="465" x2="760" y2="479"/><line class="sleeper" x1="768" y1="465" x2="768" y2="479"/><line class="sleeper" x1="776" y1="465" x2="776" y2="479"/><line class="sleeper" x1="784" y1="465" x2="784" y2="479"/><line class="sleeper" x1="792" y1="465" x2="792" y2="479"/><line class="sleeper" x1="800" y1="465" x2="800" y2="479"/><circle class="wall" cx="852" cy="372" r="27"/><circle class="inner" cx="852" cy="372" r="21"/><circle class="equip" cx="852" cy="372" r="6"/><line class="room" x1="859" y1="372" x2="872" y2="372"/><line class="room" x1="856.9" y1="376.9" x2="866.1" y2="386.1"/><line class="room" x1="852" y1="379" x2="852" y2="392"/><line class="room" x1="847.1" y1="376.9" x2="837.9" y2="386.1"/><line class="room" x1="845" y1="372" x2="832" y2="372"/><line class="room" x1="847.1" y1="367.1" x2="837.9" y2="357.9"/><line class="room" x1="852" y1="365" x2="852" y2="352"/><line class="room" x1="856.9" y1="367.1" x2="866.1" y2="357.9"/><circle class="wall" cx="912" cy="372" r="27"/><circle class="inner" cx="912" cy="372" r="21"/><circle class="equip" cx="912" cy="372" r="6"/><line class="room" x1="919" y1="372" x2="932" y2="372"/><line class="room" x1="916.9" y1="376.9" x2="926.1" y2="386.1"/><line class="room" x1="912" y1="379" x2="912" y2="392"/><line class="room" x1="907.1" y1="376.9" x2="897.9" y2="386.1"/><line class="room" x1="905" y1="372" x2="892" y2="372"/><line class="room" x1="907.1" y1="367.1" x2="897.9" y2="357.9"/><line class="room" x1="912" y1="365" x2="912" y2="352"/><line class="room" x1="916.9" y1="367.1" x2="926.1" y2="357.9"/><rect class="wall" x="820" y="422" width="132" height="74"/><rect class="inner" x="823" y="425" width="126" height="68"/><line class="room" x1="853" y1="425" x2="853" y2="451.6"/><line class="room" x1="853" y1="461.6" x2="853" y2="493"/><line class="room" x1="886" y1="425" x2="886" y2="450.1"/><line class="room" x1="886" y1="460.1" x2="886" y2="493"/><line class="room" x1="919" y1="425" x2="919" y2="456"/><line class="room" x1="919" y1="466" x2="919" y2="493"/><rect class="col" x="818" y="420" width="4" height="4"/><rect class="col" x="950" y="420" width="4" height="4"/><rect class="col" x="818" y="494" width="4" height="4"/><rect class="col" x="950" y="494" width="4" height="4"/><line class="stall" x1="826" y1="496" x2="826" y2="514"/><line class="stall" x1="842" y1="496" x2="842" y2="514"/><line class="stall" x1="858" y1="496" x2="858" y2="514"/><line class="stall" x1="874" y1="496" x2="874" y2="514"/><line class="stall" x1="890" y1="496" x2="890" y2="514"/><line class="stall" x1="906" y1="496" x2="906" y2="514"/><line class="stall" x1="922" y1="496" x2="922" y2="514"/><line class="stall" x1="938" y1="496" x2="938" y2="514"/><text class="lbl" x="170" y="52" text-anchor="middle">ადმინისტრაცია</text><text class="lbl" x="172" y="354" text-anchor="middle">ნედლეულის ეზო</text><text class="lbl" x="421" y="42" text-anchor="middle">წინაგამათბობელი</text><text class="lbl" x="668" y="152" text-anchor="middle">მბრუნავი ღუმელი</text><text class="lbl" x="862" y="146" text-anchor="middle">მაცივარი</text><text class="lbl" x="705" y="450" text-anchor="middle">ცემენტის წისქვილი</text><text class="lbl" x="410" y="448" text-anchor="middle">სახელოსნო</text><text class="lbl" x="882" y="338" text-anchor="middle">სილოსები</text><circle class="halo" r="28" cx="494" cy="120"/><path class="link"/><g class="pins"><g class="pin bad" data-pin="pin-idfan"><title>ID ვენტილატორი</title><circle class="ring" cx="494" cy="120" r="21"/><circle class="disc" id="pin-idfan" cx="494" cy="120" r="16"/><use href="#i-fan" x="485" y="111" width="18" height="18"/></g><g class="pin warn" data-pin="pin-cyclone"><title>ციკლონი #1</title><circle class="ring" cx="400" cy="74" r="21"/><circle class="disc" id="pin-cyclone" cx="400" cy="74" r="16"/><use href="#i-thermo" x="391" y="65" width="18" height="18"/></g><g class="pin warn" data-pin="pin-cooler"><title>კლინკერის მაცივარი</title><circle class="ring" cx="862" cy="196" r="21"/><circle class="disc" id="pin-cooler" cx="862" cy="196" r="16"/><use href="#i-fan" x="853" y="187" width="18" height="18"/></g><g class="pin warn" data-pin="pin-compressor"><title>კომპრესორი</title><circle class="ring" cx="234" cy="246" r="21"/><circle class="disc" id="pin-compressor" cx="234" cy="246" r="16"/><use href="#i-gauge" x="225" y="237" width="18" height="18"/></g><g class="pin ok"><title>ღუმელის ამძრავი</title><circle class="ring" cx="632" cy="220" r="21"/><circle class="disc" cx="632" cy="220" r="16"/><use href="#i-motor" x="623" y="211" width="18" height="18"/></g><g class="pin ok"><title>ნედლეულის წისქვილი 1</title><circle class="ring" cx="366" cy="236" r="21"/><circle class="disc" cx="366" cy="236" r="16"/><use href="#i-motor" x="357" y="227" width="18" height="18"/></g><g class="pin ok"><title>ნედლეულის წისქვილი 2</title><circle class="ring" cx="436" cy="236" r="21"/><circle class="disc" cx="436" cy="236" r="16"/><use href="#i-motor" x="427" y="227" width="18" height="18"/></g><g class="pin ok"><title>სამსხვრევი</title><circle class="ring" cx="128" cy="248" r="21"/><circle class="disc" cx="128" cy="248" r="16"/><use href="#i-motor" x="119" y="239" width="18" height="18"/></g><g class="pin ok"><title>სტეკერი</title><circle class="ring" cx="176" cy="440" r="21"/><circle class="disc" cx="176" cy="440" r="16"/><use href="#i-motor" x="167" y="431" width="18" height="18"/></g><g class="pin ok"><title>ცემენტის წისქვილი 1</title><circle class="ring" cx="662" cy="384" r="21"/><circle class="disc" cx="662" cy="384" r="16"/><use href="#i-motor" x="653" y="375" width="18" height="18"/></g><g class="pin stop"><title>ცემენტის წისქვილი 2</title><circle class="ring" cx="748" cy="384" r="21"/><circle class="disc" cx="748" cy="384" r="16"/><use href="#i-motor" x="739" y="375" width="18" height="18"/></g><g class="pin ok"><title>სილოსის ბლოუერი</title><circle class="ring" cx="852" cy="372" r="21"/><circle class="disc" cx="852" cy="372" r="16"/><use href="#i-fan" x="843" y="363" width="18" height="18"/></g><g class="pin off"><title>სილოსი 2</title><circle class="ring" cx="912" cy="372" r="21"/><circle class="disc" cx="912" cy="372" r="16"/><use href="#i-fan" x="903" y="363" width="18" height="18"/></g><g class="pin ok"><title>შემფუთავი</title><circle class="ring" cx="886" cy="459" r="21"/><circle class="disc" cx="886" cy="459" r="16"/><use href="#i-motor" x="877" y="450" width="18" height="18"/></g><g class="pin stop"><title>სახელოსნოს კომპრესორი</title><circle class="ring" cx="410" cy="382" r="21"/><circle class="disc" cx="410" cy="382" r="16"/><use href="#i-gauge" x="401" y="373" width="18" height="18"/></g></g></svg><ul class="legend"><li class="bad"><span class="si"><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span><span><b>სიგნალი</b><small class="num">1 · 7%</small></span></li><li class="warn"><span class="si"><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7v10M15 7v10"/></svg></span><span><b>გაფრთხილება</b><small class="num">3 · 20%</small></span></li><li class="ok"><span class="si"><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span><b>მუშაობს</b><small class="num">8 · 53%</small></span></li><li class="stop"><span class="si"><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7v10M15 7v10"/></svg></span><span><b>გაჩერებული</b><small class="num">2 · 13%</small></span></li><li class="off"><span class="si"><svg class="i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/></svg></span><span><b>ოფლაინ</b><small class="num">1 · 7%</small></span></li></ul></div>
+      <div class="queue"><header>პრიორიტეტების რიგი<span>ჯანმრთელობა</span></header><ul><li><button type="button" class="bad" data-pin="pin-idfan" aria-expanded="true"><span class="bar" aria-hidden="true"></span><b>საკისრის ცვეთა, ეტაპი 2</b><small>ID ვენტილატორი · წინაგამათბობელი</small><span class="score num">46<em>უარესდება</em></span><span class="open"><span><span class="advice">შეცვალეთ საკისარი 19 დღეში — დაგეგმეთ შაბათის გაჩერებაზე. ავარიის ფასი ≈ 24 000 ₾.</span></span></span></button></li><li><button type="button" class="warn" data-pin="pin-cooler" aria-expanded="false"><span class="bar" aria-hidden="true"></span><b>დისბალანსი</b><small>კლინკერის მაცივარი · ვენტილატორი</small><span class="score num">58<em>დაკვირვება</em></span><span class="open"><span><span class="advice">გაწმინდეთ ფრთები და გააბალანსეთ როტორი. სამუშაო ≈ 2 საათი.</span></span></span></button></li><li><button type="button" class="warn" data-pin="pin-compressor" aria-expanded="false"><span class="bar" aria-hidden="true"></span><b>ფილტრის დაბინძურება</b><small>კომპრესორი · საჰაერო სისტემა</small><span class="score num">61<em>დაკვირვება</em></span><span class="open"><span><span class="advice">შეცვალეთ ჰაერის ფილტრი: დენი 8%-ით მეტია ნორმაზე.</span></span></span></button></li><li><button type="button" class="warn" data-pin="pin-cyclone" aria-expanded="false"><span class="bar" aria-hidden="true"></span><b>ჩაკეტვის რისკი</b><small>ციკლონი #1 · კონუსი</small><span class="score num">72<em>დაკვირვება</em></span><span class="open"><span><span class="advice">კონუსზე ტემპერატურა იზრდება. შეამოწმეთ ჰაერის სარქველი ცვლის ბოლოს.</span></span></span></button></li></ul></div>
+    </div>
+    <ul class="benefits"><li><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg><b>მეტი მუშაობის დრო</b><span>გეგმის გარეშე გაჩერება ნაკლებია, ხაზი მეტ პროდუქციას უშვებს</span></li><li><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><b>ნაკლები ხარჯი</b><span>ნაკლები სასწრაფო შეკეთება, ღამის სამუშაო და სასწრაფოდ ჩამოტანილი ნაწილი</span></li><li><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg><b>ნაკლები რისკი</b><span>კრიტიკული დანადგარი 24 საათი მეთვალყურეობის ქვეშაა, მთელ ქარხანაში</span></li></ul>
+    <div class="center"><a class="btn primary" href="#pilot">უფასო რისკის შეფასება</a></div>
+  </div>
+</section>
+
+<section class="dark" id="difference">
+  <div class="wrap">
+    <h2>რით განსხვავდება TaktiQ</h2>
+    <div class="dtabs" role="tablist" aria-label="TaktiQ-ის განსხვავება"><button role="tab" id="dt-scale" aria-controls="dp-scale" aria-selected="true" tabindex="0">ერთი პლატფორმა<span class="track"><i></i></span></button><button role="tab" id="dt-ai" aria-controls="dp-ai" aria-selected="false" tabindex="-1">AI დიაგნოსტიკა<span class="track"><i></i></span></button><button role="tab" id="dt-install" aria-controls="dp-install" aria-selected="false" tabindex="-1">მონტაჟი გაჩერების გარეშე<span class="track"><i></i></span></button><button role="tab" id="dt-ka" aria-controls="dp-ka" aria-selected="false" tabindex="-1">ქართულად<span class="track"><i></i></span></button><button role="tab" id="dt-support" aria-controls="dp-support" aria-selected="false" tabindex="-1">ადგილობრივი მხარდაჭერა<span class="track"><i></i></span></button></div>
+    <div class="dpanel" role="tabpanel" id="dp-scale" aria-labelledby="dt-scale"><div class="dv-devices"><div><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><b>TaktiQ Motor</b><span>ვიბრაცია და ტემპერატურა</span></div><div><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><b>TaktiQ Power</b><span>დენი, მუშაობის საათები</span></div><div><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg><b>TaktiQ Thermo</b><span>−50…+1200 °C</span></div><div><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/></svg><b>TaktiQ Air</b><span>CO₂, მტვერი, ტენი</span></div><div><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg><b>TaktiQ Bridge</b><span>არსებული ხელსაწყოები</span></div><p>ერთი ბირთვი · ერთი დეშბორდი · ერთი მონტაჟის წესი</p></div><div><h3>ერთი ბირთვი, ხუთი მოწყობილობა</h3><p>ყველა მოწყობილობას ერთი პროცესორი, ერთი პროგრამა და ერთი დეშბორდი აქვს. იწყებთ ერთი დანადგარით და ქარხანას ეტაპობრივად ფარავთ, ახალი სისტემის შესწავლის გარეშე.</p></div></div><div class="dpanel" role="tabpanel" id="dp-ai" aria-labelledby="dt-ai" hidden><div class="dv-img"><img src="img/role-reliability.webp" alt="TaktiQ-ის დეშბორდის ფრაგმენტი" loading="lazy"></div><div><h3>AI პოულობს მიზეზს და გეუბნებათ, რა გააკეთოთ</h3><p>სისტემა ხედავს, რა იცვლება ვიბრაციაში, დენსა და ტემპერატურაში, ასახელებს სავარაუდო დაზიანებას და რიგს უყენებს სამუშაოებს — ყველაზე სასწრაფო პირველია.</p></div></div><div class="dpanel" role="tabpanel" id="dp-install" aria-labelledby="dt-install" hidden><div class="dv-mounts"><div><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"/><path d="m5 8 4 4"/><path d="m12 15 4 4"/></svg><span><b>მაგნიტი საკისარზე</b><small>TaktiQ Motor</small></span><em>2 წთ</em></div><div><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><span><b>მომჭერი ზონდი კარადაში</b><small>TaktiQ Power</small></span><em>5 წთ</em></div><div><svg class="i" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg><span><b>ზონდი ციკლონის გარსზე</b><small>TaktiQ Thermo</small></span><em>10 წთ</em></div><p><b>0 წუთი</b> ხაზის გაჩერება მონტაჟისას</p></div><div><h3>მაგნიტი, მომჭერი, ზონდი</h3><p>მოწყობილობა მაგნიტით მაგრდება საკისარზე, დენის ზონდი — ელექტროკარადაში, თერმოზონდი — გარსზე. ხაზს არ ვაჩერებთ, კაბელს არ ვატარებთ.</p></div></div><div class="dpanel" role="tabpanel" id="dp-ka" aria-labelledby="dt-ka" hidden><div class="dv-chat">
+          <div class="q">ციკლონი #1 გაჩერდა. რა მოხდა და რა გავაკეთოთ ახლავე?</div>
+          <div class="a"><b><span class="mark sm" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>TaktiQ AI</b>
+          <p>კონუსი ჩაიკეტა: ვიბრაცია 6,8 g-მდე ავიდა 10:01-ზე. გააჩერეთ მკვებავი, გაწმინდეთ კონუსი და შეამოწმეთ ჰაერის სარქველი. დანაკარგი ≈ 850 ₾ საათში.</p></div>
+        </div><div><h3>გაფრთხილება, ანგარიში და ჩატი ქართულად</h3><p>ოპერატორი და დირექტორი ერთსა და იმავე ენაზე კითხულობენ: რა მოხდა, რამდენი დაჯდა და რა გავაკეთოთ ახლავე.</p></div></div><div class="dpanel" role="tabpanel" id="dp-support" aria-labelledby="dt-support" hidden><div class="dv-img"><img src="img/role-maintenance.webp" alt="TaktiQ-ის დეშბორდის ფრაგმენტი" loading="lazy"></div><div><h3>ვამონტაჟებთ, ვასწავლით, გვერდით ვართ</h3><p>ჩვენი ინჟინრები ქარხანაში მოდიან, აყენებენ მოწყობილობებს და ასწავლიან მექანიკოსებს. პირველი თვის შედეგს ერთად ვაფასებთ.</p></div></div>
+    <div class="stats" id="price">
+      <div><strong class="num">≈75 ₾</strong><span>TaktiQ Motor, ერთი მოწყობილობა</span></div>
+      <div><strong class="num">5</strong><span>მოწყობილობა ერთ ბირთვზე</span></div>
+    </div>
+    <p class="note">ფასი — საცდელი პარტიის შეფასება, მონტაჟის გარეშე. დანარჩენი მოწყობილობების ფასს პილოტის შემდეგ გამოვაქვეყნებთ.</p>
+  </div>
+</section>
+
+<section id="devices">
+  <div class="wrap">
+    <h2>დაიცავით დანადგარი, გაახანგრძლივეთ მისი სიცოცხლე</h2>
+    <p class="sub">ხუთი მოწყობილობა ზომავს ვიბრაციას, დენს, ტემპერატურას და ჰაერს, და კითხულობს იმას, რაც დანადგარს უკვე აქვს — ერთ ხედში.</p>
+    <div class="bp-wrap">
+      <div class="bp-stage"><svg class="blueprint" viewBox="0 0 1200 460" aria-hidden="true">
+  <defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" class="grid"/></pattern></defs>
+  <rect width="1200" height="460" fill="url(#grid)"/>
+  <line class="floor" x1="40" y1="390" x2="1160" y2="390"/>
+  <g class="bp">
+    <rect x="90" y="250" width="250" height="120" rx="10"/><path d="M110 250 V370"/><path d="M124 250 V370"/><path d="M138 250 V370"/><path d="M152 250 V370"/><path d="M166 250 V370"/><path d="M180 250 V370"/><path d="M194 250 V370"/><path d="M208 250 V370"/><path d="M222 250 V370"/><path d="M236 250 V370"/><path d="M250 250 V370"/><path d="M264 250 V370"/><path d="M278 250 V370"/><path d="M292 250 V370"/><path d="M306 250 V370"/><path d="M320 250 V370"/><path d="M334 250 V370"/>
+    <rect x="70" y="268" width="22" height="84" rx="4"/>
+    <rect x="340" y="292" width="40" height="36" rx="4"/>
+    <rect x="110" y="370" width="210" height="20"/>
+    <circle cx="500" cy="300" r="78"/><circle cx="500" cy="300" r="56"/><circle cx="500" cy="300" r="20"/>
+    <path d="M380 310 H422"/>
+    <path d="M500 222 V150 H650 M530 228 V178 H650"/>
+    <rect x="440" y="372" width="120" height="18"/>
+    <path d="M650 150 H840 M650 178 H812"/>
+    <circle cx="720" cy="164" r="24"/><path d="M720 164 l12 -10"/>
+    <rect x="812" y="110" width="150" height="270" rx="60"/>
+    <path d="M812 170 H962 M812 230 H962 M812 290 H962 M812 350 H962"/>
+    <rect x="1010" y="140" width="140" height="240" rx="4"/>
+    <path d="M1080 140 V380"/><rect x="1028" y="166" width="36" height="22"/><rect x="1096" y="166" width="36" height="22"/>
+    <path d="M1028 220 H1064 M1028 236 H1064 M1028 252 H1064 M1096 220 H1132 M1096 236 H1132"/>
+    <rect x="600" y="60" width="54" height="40" rx="6"/><path d="M627 100 V112"/>
+  </g>
+</svg><button class="spot" style="left:17.92%;top:67.39%" aria-pressed="true" aria-controls="spot-motor" aria-label="TaktiQ Motor"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span class="tip" aria-hidden="true"><b>TaktiQ Motor</b><small>მაგნიტით საკისარზე · 2 წთ მონტაჟი</small></span></button><button class="spot" style="left:60.00%;top:35.65%" aria-pressed="false" aria-controls="spot-bridge" aria-label="TaktiQ Bridge"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg><span class="tip" aria-hidden="true"><b>TaktiQ Bridge</b><small>კითხულობს მანომეტრს და PLC-ს</small></span></button><button class="spot" style="left:73.92%;top:53.26%" aria-pressed="false" aria-controls="spot-thermo" aria-label="TaktiQ Thermo"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg><span class="tip" aria-hidden="true"><b>TaktiQ Thermo</b><small>−50…+1200 °C · HACCP ჟურნალი</small></span></button><button class="spot tip-r" style="left:92.83%;top:65.22%" aria-pressed="false" aria-controls="spot-power" aria-label="TaktiQ Power"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><span class="tip" aria-hidden="true"><b>TaktiQ Power</b><small>დენი, საათები, ენერგია ₾-ში</small></span></button><button class="spot tip-b" style="left:52.25%;top:17.39%" aria-pressed="false" aria-controls="spot-air" aria-label="TaktiQ Air"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/></svg><span class="tip" aria-hidden="true"><b>TaktiQ Air</b><small>CO₂, მტვერი, ტენი, კარი</small></span></button></div>
+      <div class="spot-card" id="spot-motor"><p class="eyebrow">ვიბრაცია და ტემპერატურა</p><h3>TaktiQ Motor</h3><p>მაგნიტით საკისრის კორპუსზე. ადრე ამჩნევს საკისრის ცვეთას, დისბალანსს და მოშვებულ სამაგრს.</p><small>ტუმბო, ვენტილატორი, რედუქტორი, კომპრესორი</small></div><div class="spot-card" id="spot-bridge" hidden><p class="eyebrow">არსებული ხელსაწყოები</p><h3>TaktiQ Bridge</h3><p>კითხულობს დანადგარის მანომეტრს, დონისა და ხარჯის მზომს, ძველ PLC-ს და პროდუქციის მთვლელს.</p><small>ჩამოსხმა, სილოსი, ავზი, ძველი PLC</small></div><div class="spot-card" id="spot-thermo" hidden><p class="eyebrow">პროცესის ტემპერატურა</p><h3>TaktiQ Thermo</h3><p>ზონდი თერმოჯიბეში ან გარსზე, −50-დან +1200 °C-მდე. თავად წერს HACCP ჟურნალს.</p><small>ღუმელი, ავზი, საყინულე, ციკლონის გარსი</small></div><div class="spot-card" id="spot-power" hidden><p class="eyebrow">დენი და მუშაობის საათები</p><h3>TaktiQ Power</h3><p>მომჭერი ზონდები ელექტროკარადაში. აჩვენებს მუშაობს თუ დგას, დატვირთვას და ენერგიას ლარებში.</p><small>ნებისმიერი ძრავიანი დანადგარი, 3–6 ერთ მოწყობილობაზე</small></div><div class="spot-card" id="spot-air" hidden><p class="eyebrow">ჰაერი</p><h3>TaktiQ Air</h3><p>კედელზე: ტემპერატურა, ტენი, CO₂ და მტვერი, კარის სენსორით.</p><small>ღვინის მარანი, სამაცივრო, საწყობი, მტვრიანი ზონა</small></div>
+      <div class="spot-nav"><button data-step="-1" aria-label="წინა მოწყობილობა"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button><button data-step="1" aria-label="შემდეგი მოწყობილობა"><svg class="i" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button></div>
+    </div>
+  </div>
+</section>
+
+<section class="closing" id="pilot">
+  <svg class="wire" viewBox="80 40 960 680" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g><ellipse cx="470.0" cy="70.0" rx="46.0" ry="11.0" class="strong"/><ellipse cx="470.0" cy="82.0" rx="46.0" ry="11.0"/><ellipse cx="470.0" cy="94.0" rx="46.0" ry="11.0"/><ellipse cx="470.0" cy="106.0" rx="46.0" ry="11.0"/><ellipse cx="470.0" cy="118.0" rx="46.0" ry="11.0"/><ellipse cx="470.0" cy="120.0" rx="46.0" ry="11.0" class="strong"/><line x1="424.0" y1="70.0" x2="424.0" y2="120.0"/><line x1="428.6" y1="74.8" x2="428.6" y2="124.8"/><line x1="441.3" y1="78.6" x2="441.3" y2="128.6"/><line x1="459.8" y1="80.7" x2="459.8" y2="130.7"/><line x1="480.2" y1="80.7" x2="480.2" y2="130.7"/><line x1="498.7" y1="78.6" x2="498.7" y2="128.6"/><line x1="511.4" y1="74.8" x2="511.4" y2="124.8"/><line x1="516.0" y1="70.0" x2="516.0" y2="120.0"/><ellipse cx="470.0" cy="120.0" rx="118.0" ry="28.0" class="strong"/><ellipse cx="470.0" cy="135.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="150.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="165.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="180.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="195.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="210.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="225.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="240.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="255.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="270.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="285.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="300.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="315.0" rx="118.0" ry="28.0"/><ellipse cx="470.0" cy="330.0" rx="118.0" ry="28.0" class="strong"/><line x1="352.0" y1="120.0" x2="352.0" y2="330.0"/><line x1="356.8" y1="127.9" x2="356.8" y2="337.9"/><line x1="370.7" y1="135.1" x2="370.7" y2="345.1"/><line x1="392.7" y1="141.2" x2="392.7" y2="351.2"/><line x1="421.0" y1="145.5" x2="421.0" y2="355.5"/><line x1="453.2" y1="147.7" x2="453.2" y2="357.7"/><line x1="486.8" y1="147.7" x2="486.8" y2="357.7"/><line x1="519.0" y1="145.5" x2="519.0" y2="355.5"/><line x1="547.3" y1="141.2" x2="547.3" y2="351.2"/><line x1="569.3" y1="135.1" x2="569.3" y2="345.1"/><line x1="583.2" y1="127.9" x2="583.2" y2="337.9"/><line x1="588.0" y1="120.0" x2="588.0" y2="330.0"/><ellipse cx="470.0" cy="330.0" rx="118.0" ry="28.0" class="strong"/><ellipse cx="470.0" cy="348.5" rx="110.9" ry="26.5"/><ellipse cx="470.0" cy="366.9" rx="103.8" ry="25.0"/><ellipse cx="470.0" cy="385.4" rx="96.8" ry="23.5"/><ellipse cx="470.0" cy="403.8" rx="89.7" ry="22.0"/><ellipse cx="470.0" cy="422.3" rx="82.6" ry="20.5"/><ellipse cx="470.0" cy="440.8" rx="75.5" ry="19.0"/><ellipse cx="470.0" cy="459.2" rx="68.5" ry="17.4"/><ellipse cx="470.0" cy="477.7" rx="61.4" ry="15.9"/><ellipse cx="470.0" cy="496.2" rx="54.3" ry="14.4"/><ellipse cx="470.0" cy="514.6" rx="47.2" ry="12.9"/><ellipse cx="470.0" cy="533.1" rx="40.2" ry="11.4"/><ellipse cx="470.0" cy="551.5" rx="33.1" ry="9.9"/><ellipse cx="470.0" cy="570.0" rx="26.0" ry="8.4" class="strong"/><line x1="352.0" y1="330.0" x2="444.0" y2="570.0"/><line x1="356.8" y1="337.9" x2="445.1" y2="572.4"/><line x1="370.7" y1="345.1" x2="448.1" y2="574.5"/><line x1="392.7" y1="351.2" x2="453.0" y2="576.3"/><line x1="421.0" y1="355.5" x2="459.2" y2="577.6"/><line x1="453.2" y1="357.7" x2="466.3" y2="578.3"/><line x1="486.8" y1="357.7" x2="473.7" y2="578.3"/><line x1="519.0" y1="355.5" x2="480.8" y2="577.6"/><line x1="547.3" y1="351.2" x2="487.0" y2="576.3"/><line x1="569.3" y1="345.1" x2="491.9" y2="574.5"/><line x1="583.2" y1="337.9" x2="494.9" y2="572.4"/><line x1="588.0" y1="330.0" x2="496.0" y2="570.0"/><ellipse cx="470.0" cy="570.0" rx="26.0" ry="8.0" class="strong"/><ellipse cx="470.0" cy="584.0" rx="26.0" ry="8.0"/><ellipse cx="470.0" cy="598.0" rx="26.0" ry="8.0"/><ellipse cx="470.0" cy="612.0" rx="26.0" ry="8.0"/><ellipse cx="470.0" cy="626.0" rx="26.0" ry="8.0"/><ellipse cx="470.0" cy="640.0" rx="26.0" ry="8.0" class="strong"/><line x1="444.0" y1="570.0" x2="444.0" y2="640.0"/><line x1="449.0" y1="574.7" x2="449.0" y2="644.7"/><line x1="462.0" y1="577.6" x2="462.0" y2="647.6"/><line x1="478.0" y1="577.6" x2="478.0" y2="647.6"/><line x1="491.0" y1="574.7" x2="491.0" y2="644.7"/><line x1="496.0" y1="570.0" x2="496.0" y2="640.0"/><path d="M150 130 L360 150"/><path d="M150 139 L360 159"/><path d="M150 148 L360 168"/><path d="M150 157 L360 177"/><path d="M150 166 L360 186"/><path d="M150 175 L360 195"/><path d="M150 184 L360 204"/><path d="M150 193 L360 213"/><path d="M150 202 L360 222"/><path class="strong" d="M150 130 L360 150 L360 222 L150 202 Z"/><path class="strong" d="M150 130 L120 150 L120 222 L150 202"/><line x1="170" y1="131.9" x2="170" y2="203.9"/><line x1="194" y1="134.2" x2="194" y2="206.2"/><line x1="218" y1="136.5" x2="218" y2="208.5"/><line x1="242" y1="138.8" x2="242" y2="210.8"/><line x1="266" y1="141.0" x2="266" y2="213.0"/><line x1="290" y1="143.3" x2="290" y2="215.3"/><line x1="314" y1="145.6" x2="314" y2="217.6"/><line x1="338" y1="147.9" x2="338" y2="219.9"/><line class="strong" x1="330" y1="330" x2="300" y2="700"/><line class="strong" x1="610" y1="330" x2="640" y2="700"/><line class="strong" x1="380" y1="352" x2="360" y2="700"/><line class="strong" x1="560" y1="352" x2="580" y2="700"/><path d="M322 470 H618 M312 590 H628 M322 470 L628 590 M618 470 L312 590"/><circle cx="760" cy="560" r="70" class="strong"/><circle cx="760" cy="560" r="58"/><circle cx="760" cy="560" r="46"/><circle cx="760" cy="560" r="18" class="strong"/><line x1="778.0" y1="560.0" x2="810.9" y2="587.8"/><line x1="772.7" y1="572.7" x2="776.3" y2="615.7"/><line x1="760.0" y1="578.0" x2="732.2" y2="610.9"/><line x1="747.3" y1="572.7" x2="704.3" y2="576.3"/><line x1="742.0" y1="560.0" x2="709.1" y2="532.2"/><line x1="747.3" y1="547.3" x2="743.7" y2="504.3"/><line x1="760.0" y1="542.0" x2="787.8" y2="509.1"/><line x1="772.7" y1="547.3" x2="815.7" y2="543.7"/><path class="strong" d="M830 520 H960 V600 H830"/><line x1="842" y1="520" x2="842" y2="600"/><line x1="852" y1="520" x2="852" y2="600"/><line x1="862" y1="520" x2="862" y2="600"/><line x1="872" y1="520" x2="872" y2="600"/><line x1="882" y1="520" x2="882" y2="600"/><line x1="892" y1="520" x2="892" y2="600"/><line x1="902" y1="520" x2="902" y2="600"/><line x1="912" y1="520" x2="912" y2="600"/><line x1="922" y1="520" x2="922" y2="600"/><line x1="932" y1="520" x2="932" y2="600"/><line x1="942" y1="520" x2="942" y2="600"/><line x1="952" y1="520" x2="952" y2="600"/><path class="strong" d="M960 535 H990 V585 H960"/><path d="M760 490 V420 Q760 380 720 380 H600 M790 492 V420 Q790 350 720 350 H588"/></g></svg>
+  <div class="wrap">
+    <div>
+      <h2>ნუ უყურებთ ცალკეულ ნაწილებს. დაიცავით მთელი ქარხანა</h2>
+      <p class="lead">დანადგარის ჯანმრთელობა, დანაკარგი ლარებში და გაფრთხილება ქართულად — ერთ სისტემაში.</p>
+      <div class="cta"><a class="btn primary" href="/#dashboard">ნახეთ ცოცხალი დემო</a><a class="btn ghost" href="#top">დაგველაპარაკეთ სტენდთან</a></div>
+    </div>
+    <div class="offer"><small>პირველი ქარხანა</small><strong class="num">0 ₾</strong><p>პილოტი ჩვენი მოწყობილობებით, მონტაჟითა და სწავლებით. შედეგს ერთად ვზომავთ.</p></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="fgrid">
+      <div><a class="brand" href="#top"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>TaktiQ</a><p>ძველი დანადგარის ჭკვიანი მონიტორინგი ქართული ქარხნებისთვის.</p></div>
+      <div><h4>მოწყობილობები</h4><ul><li><a href="#devices">TaktiQ Motor</a></li><li><a href="#devices">TaktiQ Power</a></li><li><a href="#devices">TaktiQ Thermo</a></li><li><a href="#devices">TaktiQ Air</a></li><li><a href="#devices">TaktiQ Bridge</a></li></ul></div>
+      <div><h4>გადაწყვეტები</h4><ul><li><a href="/#dashboard/manager">ქარხნის მენეჯერი</a></li><li><a href="/#dashboard/reliability">საიმედოობის ინჟინერი</a></li><li><a href="/#dashboard/maintenance">მექანიკოსი</a></li><li><a href="/#dashboard/shift">ცვლის უფროსი</a></li></ul></div>
+      <div><h4>პროდუქტი</h4><ul><li><a href="/#dashboard">ცოცხალი დემო</a></li><li><a href="/">AI სამუშაო სივრცე</a></li><li><a href="#price">ფასი</a></li><li><a href="#pilot">პილოტი</a></li></ul></div>
+    </div>
+    <div class="fbase"><span>© 2026 TaktiQ</span><span>Hack the Future Factory · ქუთაისი</span></div>
+  </div>
+</footer>
+
+<script>// Tabs: each [role=tablist] owns its [role=tab] buttons; aria-controls names the panel
+function tabs(list, onSelect) {
+  const all = [...list.querySelectorAll('[role=tab]')]
+  function select(tab) {
+    all.forEach(t => {
+      const on = t === tab
+      t.setAttribute('aria-selected', on)
+      t.tabIndex = on ? 0 : -1
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on
+    })
+    onSelect?.(all.indexOf(tab))
+  }
+  all.forEach((tab, i) => {
+    tab.addEventListener('click', () => select(tab))
+    tab.addEventListener('keydown', e => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+      if (!step) return
+      const next = all[(i + step + all.length) % all.length]
+      select(next); next.focus()
+    })
+  })
+  return { all, select }
+}
+
+// The difference tabs advance on their own; the bar under the open tab shows time left
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+let started = performance.now(), current = 0
+const diff = tabs(document.querySelector('.dtabs'), i => {
+  diff?.all.forEach(t => t.style.setProperty('--p', '0%'))
+  current = i; started = performance.now()
+})
+const period = 7000
+function tick(now) {
+  const p = Math.min(1, (now - started) / period)
+  diff.all[current].style.setProperty('--p', p * 100 + '%')
+  if (p >= 1) diff.select(diff.all[(current + 1) % diff.all.length])
+  requestAnimationFrame(tick)
+}
+if (reduce) diff.all.forEach(t => t.style.setProperty('--p', '100%'))
+else {
+  const seen = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return
+    started = performance.now(); requestAnimationFrame(tick); seen.disconnect()
+  })
+  seen.observe(document.querySelector('.dtabs'))
+}
+
+// Blueprint hotspots: one card at a time, arrows step through them
+const spots = [...document.querySelectorAll('.spot')]
+function show(index) {
+  spots.forEach((s, i) => {
+    s.setAttribute('aria-pressed', i === index)
+    document.getElementById(s.getAttribute('aria-controls')).hidden = i !== index
+  })
+}
+spots.forEach((s, i) => s.addEventListener('click', () => show(i)))
+document.querySelectorAll('.spot-nav button').forEach(b => b.addEventListener('click', () => {
+  const at = spots.findIndex(s => s.getAttribute('aria-pressed') === 'true')
+  show((at + Number(b.dataset.step) + spots.length) % spots.length)
+}))
+
+// Risk queue: rows open one at a time and play in turn while in view; a click picks one and stops the turn.
+// A line is drawn from the asset's pin on the plan to the open row.
+const queue = document.querySelector('.queue')
+const rows = [...queue.querySelectorAll('button')]
+const plan = document.querySelector('.plan')
+const link = plan.querySelector('.link')
+const halo = plan.querySelector('.halo')
+const queuePeriod = 6000
+let openRow = 0, auto = !reduce, timer = 0, queueSeen = false
+
+function drawLink() {
+  const row = rows[openRow]
+  const pin = document.getElementById(row.dataset.pin)
+  const colour = getComputedStyle(row).color
+  plan.style.setProperty('--line-c', colour)
+  halo.setAttribute('cx', pin.getAttribute('cx'))
+  halo.setAttribute('cy', pin.getAttribute('cy'))
+  const box = plan.getBoundingClientRect(), to = row.getBoundingClientRect()
+  const sideBySide = to.left > box.right - 1
+  link.style.display = sideBySide ? '' : 'none'
+  if (!sideBySide) return
+  const k = 1000 / box.width
+  const x1 = +pin.getAttribute('cx'), y1 = +pin.getAttribute('cy')
+  const x2 = (to.left - box.left) * k, y2 = (to.top + to.height / 2 - box.top) * k
+  const mid = x1 + (x2 - x1) * .55
+  link.setAttribute('d', `M${x1} ${y1} C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`)
+  const length = link.getTotalLength()
+  link.style.transition = 'none'
+  link.style.strokeDasharray = length
+  link.style.strokeDashoffset = reduce ? 0 : length
+  link.getBoundingClientRect()
+  link.style.transition = 'stroke-dashoffset .7s cubic-bezier(.2, .7, .2, 1)'
+  link.style.strokeDashoffset = 0
+}
+function openAt(index) {
+  openRow = index
+  rows.forEach((r, i) => r.setAttribute('aria-expanded', i === index))
+  // the row height animates open, so draw once it has settled
+  setTimeout(drawLink, reduce ? 0 : 320)
+  clearTimeout(timer)
+  if (auto && queueSeen) timer = setTimeout(() => openAt((openRow + 1) % rows.length), queuePeriod)
+}
+queue.style.setProperty('--period', queuePeriod / 1000 + 's')
+rows.forEach((r, i) => r.addEventListener('click', () => {
+  auto = false
+  queue.classList.remove('auto')
+  openAt(i)
+}))
+new IntersectionObserver(([entry]) => {
+  queueSeen = entry.isIntersecting
+  queue.classList.toggle('auto', auto && queueSeen)
+  clearTimeout(timer)
+  if (queueSeen) openAt(openRow)
+}, { threshold: .4 }).observe(queue)
+addEventListener('resize', drawLink)
+plan.querySelectorAll('.pin[data-pin]').forEach(pin => pin.addEventListener('click', () => {
+  rows.find(r => r.dataset.pin === pin.dataset.pin)?.click()
+}))
+</script>
+</body>
+</html>

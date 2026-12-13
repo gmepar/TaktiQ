@@ -47,6 +47,34 @@ export function createDemoDashboard() {
   }
 }
 
+// Offline stand-in for GET /api/devices/{id}/log: hourly readings around the device's
+// current values for the last 7 days, with the same thresholds as the backend.
+export function demoDeviceLog(device, date) {
+  const now = Date.now()
+  const days = Array.from({ length: 7 }, (_, index) => localTime(now - index * 86400000).slice(0, 10))
+  const day = date || days[0]
+  const lastHour = day === days[0] ? Number(localTime(now).slice(11, 13)) : 23
+  let seed = [...device.id + day].reduce((total, char) => total * 31 + char.charCodeAt(0), 7) >>> 0
+  const noise = spread => {
+    seed = (seed * 1103515245 + 12345) >>> 0
+    return (seed / 2 ** 32 - 0.5) * 2 * spread
+  }
+  const entries = []
+  for (let hour = lastHour; hour >= 0; hour--) {
+    const spike = hour === 14 && day === days[2]
+    const vibration = +(spike ? 5.2 : device.vibration + noise(0.4)).toFixed(2)
+    const sound_db = +(device.sound_db + noise(2.5)).toFixed(1)
+    const temperature = +(device.temperature + noise(2.5)).toFixed(1)
+    const severity = vibration > 6.5 || sound_db > 85 || temperature > 80 ? 'critical'
+      : vibration > 4.5 || temperature > 70 ? 'warning' : 'normal'
+    entries.push({
+      time: String(hour).padStart(2, '0') + ':00:00', vibration, sound_db, temperature, severity,
+      message_ka: severity === 'normal' ? null : `გაფრთხილება მოწყობილობაზე „${device.name_ka}“ — ვიბრაცია ${vibration} g.`,
+    })
+  }
+  return { device: { id: device.id, name_ka: device.name_ka }, date: day, days, entries, downtime: [] }
+}
+
 export function simulateDemo(dashboard, type) {
   const last_seen = localTime(Date.now())
   const timestamp = last_seen.slice(11, 16)
@@ -111,7 +139,7 @@ export function demoBlueprint(prompt) {
     enclosure: {
       material: 'PETG (მტვრისგან დამცავი შუასადებით)',
       dimensions_mm: large ? '110x70x45' : '85x55x35',
-      formwright_url: 'https://formwright.axo.kz/',
+      formwright_url: (import.meta.env.VITE_FORMWRIGHT_URL || 'http://localhost:5400/').replace(/\/+$/, '') + '/?' + new URLSearchParams({ device: prompt, lang: 'en' }),
     },
     trigger_rules_ka: parts.map(part => part.rule),
     estimated_total_gel: parts.reduce((total, part) => total + part.price_gel, large ? 113 : 103),

@@ -1,27 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowUp, ArrowUpRight, ChartNoAxesCombined, ChevronRight, Cpu, Lightbulb,
-  Sparkles, SquarePen, WandSparkles,
+  SquarePen, Wand,
 } from 'lucide-react'
 import { gel, localized, scenarios } from './content'
-import Orb from './Orb'
+import Logo from './Logo'
 
 const modes = [
-  ['auto', 'ავტო', WandSparkles],
+  ['auto', 'ავტო', Wand],
   ['builder', 'სენსორის შექმნა', Cpu],
   ['analytics', 'ანალიტიკა', ChartNoAxesCombined],
 ]
 
-function Welcome({ launch }) {
+function Welcome({ launch, level }) {
   return <div className="welcome m-auto w-full shrink-0 text-center">
-    <Orb/>
-    <h1>გამარჯობა, მე ვარ <span>TaktiQ AI</span></h1>
-    <p>— რა შევქმნათ ან გავაანალიზოთ დღეს?</p>
+    <Logo level={level} size="large"/>
+    <h1>აღწერეთ დანადგარი ან დასვით კითხვა</h1>
+    <p>AI დააპროექტებს სენსორს ან გააანალიზებს საწარმოს გაზომვებსა და დანაკარგებს</p>
     <div className="starters mx-auto grid max-w-xl grid-cols-2 gap-3">
-      {scenarios.map(({ icon: Icon, card, color }, index) => <button
+      {scenarios.map(({ icon: Icon, card }, index) => <button
         className="starter group" key={card} onClick={() => launch(index)}>
         <span className="mb-2 flex items-center justify-between">
-          <span className={'tile ' + color}><Icon size={18} /></span>
+          <span className="tile"><Icon size={16} /></span>
           <ArrowUpRight size={16} className="starter-arrow transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"/>
         </span>
         {card}
@@ -33,7 +33,7 @@ function Welcome({ launch }) {
 function Response({ message, displayBlueprint, openDashboard }) {
   const { mode, result, offline } = message
   return <article className="answer">
-    <div className="speaker flex items-center gap-2"><Sparkles size={17}/> TaktiQ AI
+    <div className="speaker flex items-center gap-2">TaktiQ AI
       {offline && <small>დემო რეჟიმი</small>}
     </div>
     {mode === 'builder' ? <div className="chat-blueprint">
@@ -63,19 +63,17 @@ function Response({ message, displayBlueprint, openDashboard }) {
   </article>
 }
 
-export default function Chat({ messages, loading, send, launch, displayBlueprint, resetChat, openDashboard, visible }) {
+export default function Chat({ messages, loading, send, launch, displayBlueprint, resetChat, openDashboard, level, tools }) {
   const [text, setText] = useState('')
   const [mode, setMode] = useState('auto')
   const input = useRef(null)
   const feed = useRef(null)
 
   useEffect(() => {
-    if (visible && messages.length) {
+    if (messages.length) {
       feed.current.scrollTo({ top: feed.current.scrollHeight, behavior: 'smooth' })
     }
-  }, [messages, loading, visible])
-
-  if (!visible) return null
+  }, [messages, loading])
 
   function submit(event) {
     event.preventDefault()
@@ -94,18 +92,19 @@ export default function Chat({ messages, loading, send, launch, displayBlueprint
 
   return <section className="chat flex flex-col h-full justify-between min-h-0 min-w-0">
     <header className="pane-header">
-      <h2 className="flex items-center gap-2.5"><Sparkles size={18}/>AI სამუშაო სივრცე</h2>
-      <button className="new-chat icon-button ml-auto" onClick={newChat} disabled={loading}
+      <h2 className="flex items-center gap-2.5"><Logo level={level}/>AI ასისტენტი</h2>
+      {tools}
+      <button className="new-chat icon-button" onClick={newChat} disabled={loading}
         title="ახალი ჩატი" aria-label="ახალი ჩატი"><SquarePen size={17}/></button>
     </header>
     <div className="chat-scroll flex min-h-0 flex-1 flex-col overflow-y-auto" ref={feed}>
-      {!messages.length ? <Welcome launch={launch}/> :
+      {!messages.length ? <Welcome launch={launch} level={level}/> :
         <div className="chat-feed mx-auto flex w-full flex-col gap-6" aria-live="polite">
           {messages.map((message, index) => message.prompt
             ? <div className="prompt" key={index}>{message.prompt}</div>
             : <Response key={index} {...{ message, displayBlueprint, openDashboard }}/>)}
           {loading && <div role="status" className="loading">
-            <span className="speaker flex items-center gap-2"><Sparkles size={17}/>პასუხს ვამზადებ…</span>
+            <span className="speaker flex items-center gap-2">პასუხს ვამზადებ…</span>
             <i/><i/><i/>
           </div>}
         </div>}
