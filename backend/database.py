@@ -26,7 +26,7 @@ SENSOR_MACHINES = {"esp32-mpu6050": "reducer-02"}
 
 DEVICES = (
     (CYCLONE_ID, "ციკლონი #1 (ცემენტის ხაზი)", 640),
-    ("reducer-02", "რედუქტორი #2 (წისქვილი)", 420),
+    ("reducer-02", "ძრავ-რედუქტორი (წისქვილი)", 420),
     ("packaging-03", "შესაფუთი ხაზი #3 (კვების წარმოება)", 290),
     ("extruder-04", "კაბელის ექსტრუდერი #4 (იზოლაციის ხაზი)", 510),
     ("compressor-05", "ჰაერის კომპრესორი #5 (ცენტრალური სისტემა)", 380),
@@ -341,6 +341,19 @@ def init_db() -> None:
             )
         }
         for device_id, name_ka, hourly_loss_gel in DEVICES:
+            # Names are owned here: a renamed device also renames itself in its stored alert texts.
+            connection.execute(
+                """
+                UPDATE alerts SET message_ka = replace(message_ka, '„' || d.name_ka || '“', '„' || %s || '“')
+                FROM devices AS d
+                WHERE alerts.device_id = d.id AND d.id = %s AND d.name_ka <> %s
+                """,
+                (name_ka, device_id, name_ka),
+            )
+            connection.execute(
+                "UPDATE devices SET name_ka = %s WHERE id = %s AND name_ka <> %s",
+                (name_ka, device_id, name_ka),
+            )
             connection.execute(
                 """
                 UPDATE devices SET name_ka = %s, hourly_loss_gel = %s

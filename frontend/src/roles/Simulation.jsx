@@ -21,7 +21,7 @@ const stateNames = {
 
 const DEVICES = [
   { id: 'cyclone-01', label: 'ციკლონი #1' },
-  { id: 'reducer-02', label: 'რედუქტორი #2' },
+  { id: 'reducer-02', label: 'ძრავ-რედუქტორი' },
   { id: 'packaging-03', label: 'შესაფუთი ხაზი #3' },
   { id: 'extruder-04', label: 'კაბელის ექსტრუდერი #4' },
   { id: 'compressor-05', label: 'ჰაერის კომპრესორი #5' },

@@ -7,7 +7,7 @@ function localTime(milliseconds) {
 }
 
 const cyclone = 'ციკლონი #1 (ცემენტის ხაზი)'
-const reducer = 'რედუქტორი #2 (წისქვილი)'
+const reducer = 'ძრავ-რედუქტორი (წისქვილი)'
 const packaging = 'შესაფუთი ხაზი #3 (კვების წარმოება)'
 const extruder = 'კაბელის ექსტრუდერი #4 (იზოლაციის ხაზი)'
 const compressor = 'ჰაერის კომპრესორი #5 (ცენტრალური სისტემა)'
@@ -154,7 +154,7 @@ export function demoDeviceHistory(device, range) {
 
 const DECISION_DEVICES = {
   'cyclone-01': { name_ka: cyclone, short: 'ციკლონი #1', rate: 640 },
-  'reducer-02': { name_ka: reducer, short: 'რედუქტორი #2', rate: 420 },
+  'reducer-02': { name_ka: reducer, short: 'ძრავ-რედუქტორი', rate: 420 },
   'packaging-03': { name_ka: packaging, short: 'შესაფუთი ხაზი #3', rate: 290 },
   'extruder-04': { name_ka: extruder, short: 'კაბელის ექსტრუდერი #4', rate: 510 },
   'compressor-05': { name_ka: compressor, short: 'ჰაერის კომპრესორი #5', rate: 380 },

@@ -22,7 +22,7 @@ export const assets = [
   { id: 'cyclone-02', name: 'ციკლონი #2', part: 'გარსი', device: 'Thermo', sensor: 'TQ-T-0032', x: 525, y: 195, status: 'running', temp: 61, vib: 2.2, hours: 7020, crit: 1, insights: 0 },
   { id: 'kiln', name: 'მბრუნავი ღუმელი', part: 'გარსი, ზონა 3', device: 'Thermo', sensor: 'TQ-T-0040', x: 685, y: 267, status: 'running', temp: 286, vib: 0.8, hours: 7344, crit: 1, insights: 0 },
   { id: 'cooler', name: 'კლინკერის მაცივარი', part: 'ვენტილატორის საკისარი', device: 'Motor', sensor: 'TQ-M-0150', x: 855, y: 270, status: 'warning', temp: 58, vib: 2.6, hours: 6930, crit: 1, insights: 1 },
-  { id: 'reducer-02', name: 'რედუქტორი #2', part: 'ცემენტის წისქვილის რედუქტორი', device: 'Motor', sensor: 'TQ-M-0161', x: 615, y: 405, status: 'running', temp: 59, vib: 2.4, hours: 5904, crit: 1, insights: 0, live: true },
+  { id: 'reducer-02', name: 'ძრავ-რედუქტორი', part: 'ცემენტის წისქვილის რედუქტორი', device: 'Motor', sensor: 'TQ-M-0161', x: 615, y: 405, status: 'running', temp: 59, vib: 2.4, hours: 5904, crit: 1, insights: 0, live: true },
   { id: 'dust', name: 'მტვრის ზონა', part: 'ჰაერი, PM10', device: 'Air', sensor: 'TQ-A-0004', x: 672, y: 445, status: 'running', temp: 27, vib: 0, hours: 8760, crit: 3, insights: 0 },
   { id: 'cement-mill', name: 'ცემენტის წისქვილი', part: 'მთავარი ძრავი', device: 'Power', sensor: 'TQ-P-0012', x: 735, y: 400, status: 'running', temp: 52, vib: 1.6, hours: 5904, crit: 1, insights: 0 },
   { id: 'silo-1', name: 'სილოსი #1', part: 'დონე, რადარი', device: 'Bridge', sensor: 'TQ-B-0003', x: 830, y: 395, status: 'running', temp: 18, vib: 0, hours: 8760, crit: 3, insights: 0 },
