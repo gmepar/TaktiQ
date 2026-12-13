@@ -1,7 +1,6 @@
-import { Activity, AudioWaveform, CircleAlert, Clock, Cog, GitCommitHorizontal, HeartPulse, Radio, Thermometer, Waves } from 'lucide-react'
+import { AudioWaveform, CircleAlert, Clock, Cog, GitCommitHorizontal, HeartPulse, Radio, Thermometer, Waves } from 'lucide-react'
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import AcousticScanner from '../AcousticScanner'
-import { bands, health, insights, lifecycle, spectrum } from './data'
+import { health, insights, lifecycle, spectrum } from './data'
 import { Panel, StatusTag, chartColors, num } from './ui'
 
 const zones = [
@@ -55,9 +54,9 @@ function Spectrum({ theme }) {
   </div>
 }
 
-export default function Reliability({ devices, theme, reportTelemetry, onNotify }) {
-  return <div className="role-view reliability">
-    <AcousticScanner theme={theme} devices={devices} reportTelemetry={reportTelemetry} onNotify={onNotify}/>
+// Engineer page, first part: diagnostics of the selected machine (renders into the page's grid)
+export default function Reliability({ theme }) {
+  return <>
     <Panel title="დანადგარი" icon={Cog} aside="კრიტიკულობა 1, მაღალი">
       <div className="asset-body">
         <div className="asset-photo"><img className="machine machine-render" src="/showcase/img/kiln-fan-06.png" alt="ID ვენტილატორი"/></div>
@@ -87,17 +86,9 @@ export default function Reliability({ devices, theme, reportTelemetry, onNotify 
     <Panel className="full" title="ჯანმრთელობის ტრენდი" icon={HeartPulse} aside="ID ვენტილატორი · ბოლო 14 დღე">
       <HealthChart theme={theme}/>
     </Panel>
-    <Panel title="სპექტრული ანალიზი" icon={AudioWaveform} aside="აჩქარება, g · სიხშირე, ჰც">
+    <Panel className="full" title="სპექტრული ანალიზი" icon={AudioWaveform} aside="აჩქარება, g · სიხშირე, ჰც">
       <p className="fail-note lead">2–3 კჰც ზოლში საკისრის სიხშირის ამპლიტუდა <b>9-ჯერ მეტია</b> ნორმალურ მუშაობაზე.</p>
       <Spectrum theme={theme}/>
-    </Panel>
-    <Panel title="სიხშირის ზოლები" icon={Activity} aside="წითლად: რაც ახლა ჩანს">
-      <table className="band-table">
-        <thead><tr><th>დაზიანება</th><th>სიხშირე</th></tr></thead>
-        <tbody>{bands.map(band => <tr key={band.name} className={band.hit ? 'hit' : ''}>
-          <td>{band.name}</td><td>{band.range}</td>
-        </tr>)}</tbody>
-      </table>
     </Panel>
     <Panel className="full" title="დაზიანების ისტორია" icon={GitCommitHorizontal} aside="განგაშიდან შეკეთებამდე, ერთ ხაზზე">
       <ol className="life">
@@ -109,5 +100,5 @@ export default function Reliability({ devices, theme, reportTelemetry, onNotify 
         </li>)}
       </ol>
     </Panel>
-  </div>
+  </>
 }

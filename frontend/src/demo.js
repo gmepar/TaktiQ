@@ -34,13 +34,53 @@ const weeklyLoss = Math.round(
   (6 * 640 + 4.5 * 420 + 2.25 * 290 + (95 / 60) * 510 + (80 / 60) * 380 + (130 / 60) * 720) * 100,
 ) / 100
 
+// Repeatable noise: the same text always yields the same sequence.
+function seeded(text) {
+  let seed = [...text].reduce((total, char) => total * 31 + char.charCodeAt(0), 7) >>> 0
+  return spread => {
+    seed = (seed * 1103515245 + 12345) >>> 0
+    return (seed / 2 ** 32 - 0.5) * 2 * spread
+  }
+}
+
+// The cyclone's scripted morning (its jam is the critical alert 35 minutes ago).
+const cycloneSeries = {
+  vibration: [2.1, 2.4, 3, 2.5, 2.7, 2.3, 1.8, 2, 2.7, 3.3, 2.7, 2.4, 3, 3.6, 4.1, 5.3, 6.8, 3.8, 2.3, 2, 2.6, 2.9, 2.1, 2.4],
+  sound_db: [68, 71, 73, 70, 74, 77, 70, 67, 70, 76, 73, 68, 70, 72, 78, 80.2, 87.1, 74, 67, 69, 74, 76, 72, 71],
+  temperature: [56, 58, 59, 60, 58, 56, 54, 55, 57, 58, 61, 60, 59, 62, 65, 69.5, 71.2, 67, 63, 61, 58, 56, 57, 58],
+}
+// Peaks behind the warning alerts, by reading index (one reading every 5 minutes, 23 = now).
+const demoPeaks = {
+  'reducer-02': { 18: { temperature: 72.4 } },
+  'extruder-04': { 19: { temperature: 72.1 } },
+  'packaging-03': { 20: { vibration: 4.9 } },
+  'kiln-fan-06': { 21: { vibration: 5.2 } },
+}
+
+// A device's last 24 readings, ending on its current values.
+function demoTelemetry(id, base, timestamps) {
+  if (id === 'cyclone-01') return timestamps.map((timestamp, index) => ({
+    timestamp, vibration: cycloneSeries.vibration[index], sound_db: cycloneSeries.sound_db[index],
+    temperature: cycloneSeries.temperature[index],
+  }))
+  const noise = seeded(id)
+  const last = timestamps.length - 1
+  return timestamps.map((timestamp, index) => index === last
+    ? { timestamp, vibration: base.vibration, sound_db: base.sound_db, temperature: base.temperature }
+    : {
+      timestamp,
+      vibration: +(base.vibration + noise(0.4)).toFixed(2),
+      sound_db: +(base.sound_db + noise(2.5)).toFixed(1),
+      temperature: +(base.temperature + noise(2)).toFixed(1),
+      ...demoPeaks[id]?.[index],
+    })
+}
+
 export function createDemoDashboard() {
   const now = Date.now()
   const last_seen = localTime(now)
   const minutesAgo = minutes => localTime(now - minutes * 60000)
-  const vibration = [2.1, 2.4, 3, 2.5, 2.7, 2.3, 1.8, 2, 2.7, 3.3, 2.7, 2.4, 3, 3.6, 4.1, 5.3, 6.8, 3.8, 2.3, 2, 2.6, 2.9, 2.1, 2.4]
-  const sound = [68, 71, 73, 70, 74, 77, 70, 67, 70, 76, 73, 68, 70, 72, 78, 80.2, 87.1, 74, 67, 69, 74, 76, 72, 71]
-  const temperature = [56, 58, 59, 60, 58, 56, 54, 55, 57, 58, 61, 60, 59, 62, 65, 69.5, 71.2, 67, 63, 61, 58, 56, 57, 58]
+  const timestamps = Array.from({ length: 24 }, (_, index) => minutesAgo((23 - index) * 5).slice(11, 16))
   const events = [
     [10, kilnFan, 'warning', 'ღუმელის ვენტილატორზე ვიბრაციამ 5.2 g-ს მიაღწია.'],
     [15, packaging, 'warning', 'შესაფუთ ხაზზე ვიბრაცია 4.9 g-მდე გაიზარდა.'],
@@ -55,17 +95,10 @@ export function createDemoDashboard() {
       alerts_today: events.filter(([minutes]) => minutesAgo(minutes).slice(0, 10) === last_seen.slice(0, 10)).length,
       estimated_loss_gel: weeklyLoss,
     },
-    devices: [
-      { id: 'cyclone-01', name_ka: cyclone, status: 'normal', vibration: 2.4, sound_db: 71, temperature: 58, last_seen },
-      { id: 'reducer-02', name_ka: reducer, status: 'normal', vibration: 2.8, sound_db: 73, temperature: 61, last_seen },
-      { id: 'packaging-03', name_ka: packaging, status: 'normal', vibration: 1.6, sound_db: 65, temperature: 49, last_seen },
-      { id: 'extruder-04', name_ka: extruder, status: 'normal', vibration: 2.6, sound_db: 74, temperature: 68, last_seen },
-      { id: 'compressor-05', name_ka: compressor, status: 'normal', vibration: 2.1, sound_db: 76.5, temperature: 62, last_seen },
-      { id: 'kiln-fan-06', name_ka: kilnFan, status: 'normal', vibration: 3.1, sound_db: 79, temperature: 64, last_seen },
-    ],
-    recent_telemetry: vibration.map((value, index) => ({
-      timestamp: minutesAgo((vibration.length - 1 - index) * 5).slice(11, 16),
-      vibration: value, sound_db: sound[index], temperature: temperature[index],
+    devices: Object.entries(DEMO_BASELINES).map(([id, base]) => ({
+      id, name_ka: base.name_ka, status: 'normal',
+      vibration: base.vibration, sound_db: base.sound_db, temperature: base.temperature, last_seen,
+      recent_telemetry: demoTelemetry(id, base, timestamps),
     })),
     recent_alerts: events.map(([minutes, device_name_ka, severity, message_ka], index) => ({
       id: events.length - index, device_name_ka, severity, message_ka, timestamp: minutesAgo(minutes).slice(11, 16),
@@ -84,11 +117,7 @@ export function demoDeviceLog(device, date) {
   const days = Array.from({ length: 7 }, (_, index) => localTime(now - index * 86400000).slice(0, 10))
   const day = date || days[0]
   const lastHour = day === days[0] ? Number(localTime(now).slice(11, 13)) : 23
-  let seed = [...device.id + day].reduce((total, char) => total * 31 + char.charCodeAt(0), 7) >>> 0
-  const noise = spread => {
-    seed = (seed * 1103515245 + 12345) >>> 0
-    return (seed / 2 ** 32 - 0.5) * 2 * spread
-  }
+  const noise = seeded(device.id + day)
   const entries = []
   for (let hour = lastHour; hour >= 0; hour--) {
     const spike = hour === 14 && day === days[2]
@@ -122,85 +151,6 @@ export function demoDeviceHistory(device, range) {
   return { device: demoDevice(device), start, end, bucket, points }
 }
 
-export function simulateDemo(dashboard, type, deviceId = 'cyclone-01') {
-  const last_seen = localTime(Date.now())
-  const timestamp = last_seen.slice(11, 16)
-  const base = DEMO_BASELINES[deviceId] ?? DEMO_BASELINES['cyclone-01']
-  const readings = {
-    jam: { vibration: 9.4, sound_db: 93.2, temperature: 76.5 },
-    overheat: { vibration: 3.6, sound_db: 79, temperature: 94.5 },
-    reset: { vibration: base.vibration, sound_db: base.sound_db, temperature: base.temperature },
-  }[type]
-  const status = type === 'reset' ? 'normal' : 'critical'
-  const target = dashboard.devices.find(device => device.id === deviceId)
-  const targetName = target?.name_ka || base.name_ka
-  const shortName = targetName.split(' (')[0]
-  const devices = dashboard.devices.map(device =>
-    device.id === deviceId ? { ...device, ...readings, status, last_seen } : device,
-  )
-  const result = {
-    ...dashboard,
-    devices,
-    recent_telemetry: deviceId === 'cyclone-01'
-      ? [...dashboard.recent_telemetry.slice(-23), { timestamp, ...readings }]
-      : dashboard.recent_telemetry,
-  }
-  if (type === 'reset') return result
-
-  const alert = {
-    id: Math.max(0, ...dashboard.recent_alerts.map(item => item.id)) + 1,
-    timestamp,
-    device_name_ka: targetName,
-    severity: status,
-    message_ka: type === 'jam'
-      ? `${shortName} გაიჭედა — ვიბრაცია 9.4 g, ხმაური 93.2 დბ.`
-      : `${shortName} გადახურდა — ტემპერატურა 94.5 °C.`,
-  }
-  result.recent_alerts = [alert, ...dashboard.recent_alerts.slice(0, 9)]
-  result.kpis = { ...dashboard.kpis, alerts_today: dashboard.kpis.alerts_today + 1 }
-  return result
-}
-
-export function applyTelemetryDemo(dashboard, reading) {
-  const { device_id, vibration, sound_db, temperature } = reading
-  const last_seen = localTime(Date.now())
-  const timestamp = last_seen.slice(11, 16)
-  const severity = vibration > 6.5 || sound_db > 85 || temperature > 80
-    ? 'critical'
-    : vibration > 4.5 || temperature > 70 ? 'warning' : 'normal'
-
-  const target = dashboard.devices.find(device => device.id === device_id)
-  const deviceNameKa = target?.name_ka || cyclone
-  const devices = dashboard.devices.map(device =>
-    device.id === device_id
-      ? { ...device, vibration, sound_db, temperature, status: severity, last_seen }
-      : device,
-  )
-  const result = {
-    ...dashboard,
-    devices,
-    recent_telemetry: device_id === 'cyclone-01'
-      ? [...dashboard.recent_telemetry.slice(-23), { timestamp, vibration, sound_db, temperature }]
-      : dashboard.recent_telemetry,
-  }
-  if (severity === 'normal') return result
-
-  const parts = []
-  if (vibration > (severity === 'critical' ? 6.5 : 4.5)) parts.push(`ვიბრაცია ${vibration} g`)
-  if (sound_db > 85) parts.push(`ხმაურის დონე ${sound_db} დბ`)
-  if (temperature > (severity === 'critical' ? 80 : 70)) parts.push(`ტემპერატურა ${temperature} °C`)
-  const prefix = severity === 'critical' ? 'კრიტიკული განგაში' : 'გაფრთხილება'
-  const alert = {
-    id: Math.max(0, ...dashboard.recent_alerts.map(item => item.id)) + 1,
-    timestamp,
-    device_name_ka: deviceNameKa,
-    severity,
-    message_ka: `${prefix} მოწყობილობაზე „${deviceNameKa}“ — ${parts.join(', ') || `ხმაურის დონე ${sound_db} დბ`}.`,
-  }
-  result.recent_alerts = [alert, ...dashboard.recent_alerts.slice(0, 9)]
-  result.kpis = { ...dashboard.kpis, alerts_today: dashboard.kpis.alerts_today + 1 }
-  return result
-}
 
 const DECISION_DEVICES = {
   'cyclone-01': { name_ka: cyclone, short: 'ციკლონი #1', rate: 640 },

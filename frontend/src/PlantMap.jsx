@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
-import { ChevronRight, Clock, Cog, Gauge, Map as MapIcon, PiggyBank, Radio, Thermometer, TrendingDown, Waves, Wind, Zap } from 'lucide-react'
-import { assets, fromLive, losses, managerStats, savings, statuses } from './data'
-import { Panel, Stat, StatusTag, num } from './ui'
+import { ChevronRight, Clock, Cog, Gauge, Map as MapIcon, Radio, Thermometer, Waves, Wind, Zap } from 'lucide-react'
+import { assets, fromLive, statuses } from './roles/data'
+import { Panel, StatusTag, num } from './roles/ui'
 
 const deviceIcons = { Motor: Cog, Power: Zap, Thermo: Thermometer, Air: Wind, Bridge: Gauge }
 const art = { 'cyclone-01': 'cyclone', 'reducer-02': 'reducer', 'packaging-03': 'packaging' }
@@ -102,51 +102,27 @@ function StatusBar({ items }) {
   </div>
 }
 
-export default function Manager({ devices, openRole }) {
+// The plant map on the monitoring page: sample plant layout, with the live devices' pins on the real feed.
+export default function PlantMap({ devices, openRole }) {
   const items = useMemo(() => withLive(devices), [devices])
   const [pick, setPick] = useState(null)
   const selected = items.find(item => item.id === pick)
     ?? items.find(item => item.status === 'alarm') ?? items.find(item => item.id === 'id-fan')
-  const top = losses[0].value
-  return <div className="role-view manager">
-    <div className="role-stats">{managerStats.map(stat => <Stat key={stat.label} {...stat}/>)}</div>
-    <Panel className="map-panel" title="ქარხნის რუკა" icon={MapIcon} aside="ცემენტის ქარხანა · 16 დანადგარი · 5 ტიპის სენსორი">
-      <div className="plant-map">
-        <PlantPlan/>
-        {items.map(item => {
-          const Icon = deviceIcons[item.device]
-          const active = item.id === selected.id
-          return <button key={item.id} className={'pin st-' + item.status + (active ? ' selected' : '')}
-            style={{ left: item.x / 10 + '%', top: item.y / 5.2 + '%' }} aria-pressed={active}
-            aria-label={item.name + ', ' + statuses[item.status]} title={item.name}
-            onMouseEnter={() => setPick(item.id)} onFocus={() => setPick(item.id)} onClick={() => setPick(item.id)}>
-            <Icon size={17}/>
-          </button>
-        })}
-        <AssetCard asset={selected} openReliability={() => openRole('reliability')}/>
-      </div>
-      <StatusBar items={items}/>
-    </Panel>
-    <Panel title="სად იკარგება ფული" icon={TrendingDown} aside="დეკემბერი">
-      <ul className="rank">
-        {losses.map(loss => <li key={loss.name}>
-          <div className="rank-row">
-            <span><b>{loss.name}</b><small>{loss.reason}</small></span>
-            <strong>{num(loss.value)} ₾</strong>
-          </div>
-          <div className="bar"><i style={{ width: loss.value / top * 100 + '%' }}/></div>
-        </li>)}
-      </ul>
-    </Panel>
-    <Panel title="TaktiQ-მა აგაცილათ" icon={PiggyBank} aside="დეკემბერი">
-      <ul className="saves">
-        {savings.map(save => <li key={save.name}>
-          <span><b>{save.name}</b><small>{save.what}</small></span>
-          <span className="save-num"><strong>{num(save.value)} ₾</strong><small>{save.hours} სთ გაჩერება</small></span>
-        </li>)}
-      </ul>
-      <p className="saves-total">სულ <strong>{num(savings.reduce((sum, save) => sum + save.value, 0))} ₾</strong>
-        <span>{savings.reduce((sum, save) => sum + save.hours, 0)} საათი აცილებული გაჩერება</span></p>
-    </Panel>
-  </div>
+  return <Panel className="map-panel" title="ქარხნის რუკა" icon={MapIcon} aside="ცემენტის ქარხანა · 16 დანადგარი · 5 ტიპის სენსორი">
+    <div className="plant-map">
+      <PlantPlan/>
+      {items.map(item => {
+        const Icon = deviceIcons[item.device]
+        const active = item.id === selected.id
+        return <button key={item.id} className={'pin st-' + item.status + (active ? ' selected' : '')}
+          style={{ left: item.x / 10 + '%', top: item.y / 5.2 + '%' }} aria-pressed={active}
+          aria-label={item.name + ', ' + statuses[item.status]} title={item.name}
+          onMouseEnter={() => setPick(item.id)} onFocus={() => setPick(item.id)} onClick={() => setPick(item.id)}>
+          <Icon size={17}/>
+        </button>
+      })}
+      <AssetCard asset={selected} openReliability={() => openRole('engineer')}/>
+    </div>
+    <StatusBar items={items}/>
+  </Panel>
 }

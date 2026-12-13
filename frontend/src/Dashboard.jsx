@@ -1,43 +1,19 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import {
-  Activity, AudioLines, Bell, Cable, ChevronLeft, ChevronRight, CircleAlert, Cpu, Factory,
-  Fan, Gauge, HeartPulse, Mic, Radio, Thermometer, TriangleAlert, UsersRound, Wallet, Waves, Wind, Wrench,
+  AudioLines, Bell, Boxes, Cable, ChevronLeft, ChevronRight, CircleAlert, Cpu,
+  Fan, Gauge, Map as MapIcon, Radio, Thermometer, TriangleAlert, Waves, Wind, Wrench,
 } from 'lucide-react'
-import { gel, localized } from './content'
+import { localized } from './content'
 import './roles/roles.css'
 
 const Trend = lazy(() => import('./Trend'))
+const PlantMap = lazy(() => import('./PlantMap'))
 // Role views run on sample cement-plant data; the live view and the map pins use the real feed.
-const roles = [
-  { id: 'live', label: 'ცოცხალი ხედი', icon: Activity },
-  { id: 'manager', label: 'ქარხნის მენეჯერი', icon: Factory, view: lazy(() => import('./roles/Manager')) },
-  { id: 'reliability', label: 'საიმედოობის ინჟინერი', icon: HeartPulse, view: lazy(() => import('./roles/Reliability')) },
-  { id: 'maintenance', label: 'მექანიკოსი', icon: Wrench, view: lazy(() => import('./roles/Maintenance')) },
-  { id: 'shift', label: 'ცვლის უფროსი', icon: UsersRound, view: lazy(() => import('./roles/Shift')) },
+// The sidebar lists them in their own group, strategic to hands-on; the live view is the monitoring page.
+export const roles = [
+  { id: 'engineer', label: 'ინჟინერი', icon: Wrench, view: lazy(() => import('./roles/Engineer')) },
 ]
 
-function roleFromHash() {
-  const id = location.hash.split('/')[1]
-  return roles.some(role => role.id === id) ? id : 'live'
-}
-
-function RoleTabs({ role, open }) {
-  const list = useRef(null)
-  function move(event, index) {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
-    if (!step) return
-    const next = roles[(index + step + roles.length) % roles.length]
-    open(next.id)
-    list.current.querySelector('#tab-' + next.id).focus()
-  }
-  return <div className="role-tabs" role="tablist" aria-label="დეშბორდის ხედები" ref={list}>
-    {roles.map((item, index) => <button key={item.id} id={'tab-' + item.id} role="tab"
-      aria-selected={role === item.id} aria-controls="role-panel" tabIndex={role === item.id ? 0 : -1}
-      onClick={() => open(item.id)} onKeyDown={event => move(event, index)}>
-      <item.icon size={16}/>{item.label}
-    </button>)}
-  </div>
-}
 const names = { normal: 'ნორმაშია', warning: 'გაფრთხილება', critical: 'კრიტიკული' }
 const images = { 'cyclone-01': 'cyclone', 'reducer-02': 'reducer', 'packaging-03': 'packaging' }
 const renderImages = {
@@ -52,7 +28,6 @@ function KPIs({ kpis }) {
     [Radio, 'აქტიური სენსორები', kpis.active_devices],
     [Gauge, 'ეფექტიანობა', kpis.uptime_percent + '%'],
     [Bell, 'დღევანდელი განგაშები', kpis.alerts_today],
-    [Wallet, 'სავარაუდო დანაკარგი', gel(kpis.estimated_loss_gel)],
   ]
   return <div className="kpis grid grid-cols-2 gap-3">
     {cards.map(([Icon, title, value]) => <section key={title} className="surface kpi">
@@ -84,7 +59,8 @@ export function DevicePicture({ device }) {
 }
 
 // With onOpen the whole card is one click target (the title button stretches over it).
-export function Device({ device, onOpen }) {
+// children (e.g. a chart) sit at the bottom of the card, above that click target.
+export function Device({ device, onOpen, children }) {
   const name = deviceName(device.name_ka)
   return <article className={'surface device ' + device.status + (onOpen ? ' openable' : '')}>
     <h3 title={device.name_ka}>{onOpen ? <button className="device-open" onClick={onOpen}>{name}</button> : name}</h3>
@@ -97,10 +73,11 @@ export function Device({ device, onOpen }) {
         <span title="ტემპერატურა"><Thermometer/>{device.temperature} °C</span>
       </div>
     </div>
+    {children}
   </article>
 }
 
-function Devices({ devices, connection }) {
+function Devices({ devices, connection, theme, openDevice }) {
   const PAGE_SIZE = 6
   const [page, setPage] = useState(0)
   const totalPages = Math.max(1, Math.ceil(devices.length / PAGE_SIZE))
@@ -120,8 +97,12 @@ function Devices({ devices, connection }) {
           onClick={() => setPage(currentPage + 1)}><ChevronRight size={16}/></button>
       </div>}
     </div>
-    <div className="device-grid grid grid-cols-3">
-      {visible.map(device => <Device key={device.id} device={device}/>)}
+    <div className="device-grid wide grid">
+      {visible.map(device => <Device key={device.id} device={device} onOpen={() => openDevice(device.id)}>
+        <Suspense fallback={<div className="trend"><div className="graph"/></div>}>
+          <Trend readings={device.recent_telemetry ?? []} theme={theme} title="ტელემეტრია" counts={[]}/>
+        </Suspense>
+      </Device>)}
     </div>
     {!devices.length && <p className="muted">მოწყობილობები ჯერ არ არის დაკავშირებული</p>}
   </section>
@@ -139,16 +120,12 @@ function grouped(alerts) {
 }
 
 function AlertFeed({ alerts: all }) {
-  const [more, setMore] = useState(false)
   const alerts = grouped(all)
   return <section className="surface alert-feed">
     <div className="flex items-center justify-between">
       <h2 className="flex items-center gap-2"><Bell size={16}/>ბოლო განგაშები</h2>
-      {alerts.length > 3 && <button className="text-link" onClick={() => setMore(!more)} aria-expanded={more}>
-        {more ? 'ნაკლების ჩვენება' : 'ყველას ნახვა'} <ChevronRight size={14}/>
-      </button>}
     </div>
-    {(more ? alerts : alerts.slice(0, 3)).map(item => {
+    {alerts.map(item => {
       const Icon = item.severity === 'critical' ? CircleAlert : TriangleAlert
       const message = localized(item.message_ka)
       const detail = message.includes(item.device_name_ka)
@@ -165,49 +142,40 @@ function AlertFeed({ alerts: all }) {
   </section>
 }
 
-function Live({ data, connection, theme, openRole }) {
+const tabs = [
+  { id: 'map', label: 'ქარხნის რუკა', icon: MapIcon },
+  { id: 'devices', label: 'მოწყობილობები', icon: Boxes },
+  { id: 'alerts', label: 'ბოლო განგაშები', icon: Bell },
+]
+
+// Monitoring: the KPIs on top, then one tab at a time (map, devices, alerts).
+function Live({ data, connection, theme, openDevice, openRole }) {
+  const [tab, setTab] = useState(tabs[0].id)
   return <div className="dashboard mx-auto flex flex-col">
-    <div className="live-quickbar surface">
-      <div className="live-quickbar-copy">
-        <span className="live-quickbar-icon"><Mic size={16}/></span>
-        <div>
-          <strong>ცოცხალი აკუსტიკური დიაგნოსტიკა (ჰარდვეარის გარეშე)</strong>
-          <span>შეამოწმეთ დანადგარი მიკროფონის FFT სპექტრით და მიიღეთ მყისიერი გაფრთხილება</span>
-        </div>
-      </div>
-      <button type="button" className="primary live-quickbar-btn" onClick={() => openRole('reliability')}>
-        <Mic size={15}/>აკუსტიკური სკანერის გახსნა<ChevronRight size={15}/>
-      </button>
-    </div>
     <KPIs kpis={data.kpis}/>
-    <Devices devices={data.devices} connection={connection}/>
-    <Suspense fallback={<div className="surface trend"/>}>
-      <Trend readings={data.recent_telemetry} theme={theme}/>
-    </Suspense>
-    <AlertFeed alerts={data.recent_alerts}/>
+    <div className="monitor-tabs flex" role="tablist" aria-label="მონიტორინგის ხედები">
+      {tabs.map(({ id, label, icon: Icon }) => <button key={id} id={'tab-' + id} className="tab" role="tab"
+        aria-selected={tab === id} aria-controls="monitor-panel" onClick={() => setTab(id)}>
+        <Icon size={16}/>{label}
+      </button>)}
+    </div>
+    <div id="monitor-panel" role="tabpanel" aria-labelledby={'tab-' + tab}>
+      {tab === 'map'
+        ? <Suspense fallback={<div className="surface role-panel map-panel"/>}>
+          <PlantMap devices={data.devices} openRole={openRole}/>
+        </Suspense>
+        : tab === 'devices'
+        ? <Devices devices={data.devices} connection={connection} theme={theme} openDevice={openDevice}/>
+        : <AlertFeed alerts={data.recent_alerts}/>}
+    </div>
   </div>
 }
 
-export default function Dashboard({ data, connection, theme, role: controlledRole, openRole, reportTelemetry, onNotify }) {
-  const [localRole, setLocalRole] = useState(roleFromHash)
-  const role = controlledRole ?? localRole
-  function open(id) {
-    if (typeof openRole === 'function') {
-      openRole(id)
-    } else {
-      setLocalRole(id)
-      history.replaceState(null, '', '#dashboard' + (id === 'live' ? '' : '/' + id))
-    }
-  }
-  const View = (roles.find(item => item.id === role) ?? roles[0]).view
-  return <>
-    <RoleTabs role={role} open={open}/>
-    <div id="role-panel" role="tabpanel" aria-labelledby={'tab-' + role}>
-      {View
-        ? <Suspense fallback={<div className="role-loading"/>}>
-          <View devices={data.devices} theme={theme} openRole={open} reportTelemetry={reportTelemetry} onNotify={onNotify}/>
-        </Suspense>
-        : <Live data={data} connection={connection} theme={theme} openRole={open}/>}
-    </div>
-  </>
+export default function Dashboard({ data, connection, theme, role, openRole, openDevice, onNotify }) {
+  const View = roles.find(item => item.id === role)?.view
+  return View
+    ? <Suspense fallback={<div className="role-loading"/>}>
+      <View theme={theme} onNotify={onNotify}/>
+    </Suspense>
+    : <Live data={data} connection={connection} theme={theme} openDevice={openDevice} openRole={openRole}/>
 }

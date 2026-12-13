@@ -110,6 +110,7 @@ function Gantt({ blocks, scenarioTitle, approved }) {
   </>
 }
 
+// Engineer page, second part: repair decisions and the work schedule (renders into the page's grid)
 export default function Maintenance({ onNotify }) {
   const [deviceId, setDeviceId] = useState('cyclone-01')
   const [issueType, setIssueType] = useState('jam')
@@ -182,7 +183,7 @@ export default function Maintenance({ onNotify }) {
 
   const late = orders.filter(order => order.state === 'late').length
 
-  return <div className="role-view maintenance">
+  return <>
     <Panel
       className="full decision-panel"
       title="გადაწყვეტილების სიმულატორი (What-If)"
@@ -353,5 +354,5 @@ export default function Maintenance({ onNotify }) {
         </tr>)}</tbody>
       </table>
     </Panel>
-  </div>
+  </>
 }

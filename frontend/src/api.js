@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  applyTelemetryDemo,
   createDemoDashboard,
   demoAnalytics,
   demoDeviceHistory, demoDeviceLog,
   demoSimulateDecisions,
-  simulateDemo,
 } from './demo'
 
 // Dev talks to the local uvicorn; a production build calls /api on its own origin (Vercel).
 const baseURL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '')).replace(/\/+$/, '')
 
-async function request(path, payload, timeout) {
+async function request(path, payload, timeout, method = 'POST') {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeout)
   try {
@@ -19,7 +17,7 @@ async function request(path, payload, timeout) {
       signal: controller.signal,
       cache: 'no-store',
       ...(payload && {
-        method: 'POST',
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       }),
@@ -34,29 +32,22 @@ async function request(path, payload, timeout) {
 export function useMonitoring() {
   const [data, setData] = useState(createDemoDashboard)
   const [connection, setConnection] = useState('connecting')
-  const [simulating, setSimulating] = useState('')
   const revision = useRef(0)
-  const posting = useRef(false)
-  const localOverrideUntil = useRef(0)
 
-  const refresh = useCallback(async ({ force = false, fallback } = {}) => {
-    if (posting.current && !force) return
-    if (!force && Date.now() < localOverrideUntil.current) return
+  const refresh = useCallback(async () => {
     const current = ++revision.current
     try {
       const snapshot = await request('/api/dashboard', null, 4000)
       if (current !== revision.current) return
-      if (!snapshot?.kpis || !Array.isArray(snapshot.devices)
-        || !Array.isArray(snapshot.recent_alerts) || !Array.isArray(snapshot.recent_telemetry)) {
+      if (!snapshot?.kpis || !Array.isArray(snapshot.devices) || !Array.isArray(snapshot.recent_alerts)
+        || !snapshot.devices.every(device => Array.isArray(device.recent_telemetry))) {
         throw new Error('მონაცემები არასრულია')
       }
-      localOverrideUntil.current = 0
       setData(snapshot)
       setConnection('live')
     } catch {
       // Keep the last snapshot, including any unacknowledged critical readings.
       if (current !== revision.current) return
-      if (fallback) setData(fallback)
       setConnection('offline')
     }
   }, [])
@@ -72,59 +63,7 @@ export function useMonitoring() {
     }
   }, [refresh])
 
-  const simulate = useCallback(async (type, deviceId = 'cyclone-01') => {
-    if (posting.current) return
-    posting.current = true
-    revision.current++
-    setSimulating(type)
-    // Apply immediately so UI reacts with zero perceived lag even if backend is offline or slow.
-    setData(previous => simulateDemo(previous, type, deviceId))
-    try {
-      const result = await request('/api/simulate/anomaly', { device_id: deviceId, type }, 5000)
-      if (result?.status !== 'simulated') throw new Error('სიმულაცია ვერ შესრულდა')
-      localOverrideUntil.current = 0
-      posting.current = false
-      await refresh({ force: true })
-    } catch {
-      localOverrideUntil.current = Date.now() + 8000
-      setConnection('offline')
-    } finally {
-      posting.current = false
-      setSimulating('')
-    }
-  }, [refresh])
-
-  const reportTelemetry = useCallback(async ({ device_id, vibration, sound_db, temperature }) => {
-    const payload = {
-      device_id: String(device_id || 'cyclone-01'),
-      vibration: Number(vibration),
-      sound_db: Number(sound_db),
-      temperature: Number(temperature),
-    }
-    if (!Number.isFinite(payload.vibration) || !Number.isFinite(payload.sound_db) || !Number.isFinite(payload.temperature)) {
-      return { offline: true, ok: false }
-    }
-    posting.current = true
-    revision.current++
-    // Optimistically reflect live acoustic telemetry right away so AlertBanner & map respond instantly.
-    setData(previous => applyTelemetryDemo(previous, payload))
-    try {
-      const response = await request('/api/telemetry', payload, 4500)
-      if (response?.status !== 'ok') throw new Error('ტელემეტრია ვერ გაიგზავნა')
-      localOverrideUntil.current = 0
-      posting.current = false
-      await refresh({ force: true })
-      return { offline: false, ok: true, response }
-    } catch {
-      localOverrideUntil.current = Date.now() + 8000
-      setConnection('offline')
-      return { offline: true, ok: true }
-    } finally {
-      posting.current = false
-    }
-  }, [refresh])
-
-  return { data, connection, simulate, simulating, reportTelemetry }
+  return { data, connection }
 }
 
 // One device's log for one day (null = the latest day with readings).
@@ -148,6 +87,11 @@ export function useDeviceLog(device, date, revision) {
   }, [id, date, revision])
   return state.log?.device.id === id ? state : { log: null, offline: false }
 }
+// Saves one device's alert limits ({ vibration: { warning, critical }, ... }); resolves to the saved limits
+export function saveDeviceLimits(id, limits) {
+  return request('/api/devices/' + encodeURIComponent(id) + '/limits', limits, 5000, 'PUT')
+}
+
 // range: { start, end } as YYYY-MM-DD, either one may be empty (open-ended); null loads nothing
 export function useDeviceHistory(device, range, revision) {
   const [state, setState] = useState({ history: null, offline: false, key: '' })

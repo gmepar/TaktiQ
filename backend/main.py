@@ -16,7 +16,7 @@ from .database import (
     get_device_log,
     init_db,
     record_telemetry,
-    simulate_anomaly,
+    set_device_limits,
 )
 from .schemas import (
     AnalyticsRequest,
@@ -28,8 +28,7 @@ from .schemas import (
     DecisionSimulateResponse,
     DeviceHistoryResponse,
     DeviceLogResponse,
-    SimulationRequest,
-    SimulationResponse,
+    ReadingLimits,
     TelemetryRequest,
     TelemetryResponse,
 )
@@ -81,6 +80,16 @@ def device_log(device_id: str, date: date | None = None):
     return log
 
 
+@app.put("/api/devices/{device_id}/limits", response_model=ReadingLimits)
+def device_limits(device_id: str, payload: ReadingLimits):
+    limits = set_device_limits(
+        device_id, {key: (limit.warning, limit.critical) for key, limit in payload}
+    )
+    if limits is None:
+        raise HTTPException(status_code=404, detail="device not found")
+    return limits
+
+
 @app.get("/api/devices/{device_id}/history", response_model=DeviceHistoryResponse)
 def device_history(device_id: str, start: date | None = None, end: date | None = None):
     if start and end and start > end:
@@ -101,12 +110,6 @@ def hardware_builder(payload: BuilderRequest):
 @app.post("/api/analytics/chat", response_model=AnalyticsResponse)
 def analytics_chat(payload: AnalyticsRequest):
     return chat(payload.question_ka)
-
-
-@app.post("/api/simulate/anomaly", response_model=SimulationResponse)
-def simulate(payload: SimulationRequest):
-    simulate_anomaly(payload.device_id, payload.type)
-    return SimulationResponse(status="simulated", alert=True)
 
 
 @app.post("/api/decisions/simulate", response_model=DecisionSimulateResponse)

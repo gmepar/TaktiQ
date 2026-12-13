@@ -12,6 +12,8 @@
 - Device designer: Formwright runs locally (API 8400, web 5400); the studio links to it with ?device=<prompt>. Set FORMWRIGHT_URL to move it.
 
 - Live: https://taktiq-nu.vercel.app (Vercel project taktiq; frontend + /api via api/index.py, see vercel.json).
+  Live layout: / is the landing page (copied from public/landing at build), /app/ is the dashboard.
+  Landing links into the app as /app/#dashboard...; the app's logo links back to / (to /landing/index.html in dev).
   Deploy the local folder: `npx vercel deploy --prod`. ESP32: set TAKTIQ_HOST to that URL.
 
 ## Rules for Next AI

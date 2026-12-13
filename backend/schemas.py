@@ -1,10 +1,9 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StringConstraints, model_validator
 
 
 Severity = Literal["normal", "warning", "critical"]
-AnomalyType = Literal["jam", "overheat", "reset"]
 IssueType = Literal["jam", "overheat", "bearing_wear"]
 RiskLevel = Literal["low", "medium", "high"]
 GanttStatus = Literal["done", "active", "late", "planned", "shifted", "emergency"]
@@ -37,6 +36,13 @@ class DashboardKpis(ContractModel):
     estimated_loss_gel: float
 
 
+class DashboardTelemetry(ContractModel):
+    timestamp: str
+    vibration: float
+    sound_db: float
+    temperature: float
+
+
 class DashboardDevice(ContractModel):
     id: str
     name_ka: str
@@ -45,13 +51,7 @@ class DashboardDevice(ContractModel):
     sound_db: float
     temperature: float
     last_seen: str
-
-
-class DashboardTelemetry(ContractModel):
-    timestamp: str
-    vibration: float
-    sound_db: float
-    temperature: float
+    recent_telemetry: list[DashboardTelemetry]
 
 
 class DashboardAlert(ContractModel):
@@ -65,7 +65,6 @@ class DashboardAlert(ContractModel):
 class DashboardResponse(ContractModel):
     kpis: DashboardKpis
     devices: list[DashboardDevice]
-    recent_telemetry: list[DashboardTelemetry]
     recent_alerts: list[DashboardAlert]
 
 
@@ -76,8 +75,14 @@ class DeviceLogDevice(ContractModel):
 
 
 class ReadingLimit(ContractModel):
-    warning: float | None
-    critical: float
+    warning: FiniteFloat | None
+    critical: FiniteFloat
+
+    @model_validator(mode="after")
+    def warning_below_critical(self):
+        if self.warning is not None and self.warning >= self.critical:
+            raise ValueError("warning must be below critical")
+        return self
 
 
 class ReadingLimits(ContractModel):
@@ -160,16 +165,6 @@ class AnalyticsResponse(ContractModel):
     answer_ka: NonEmptyText
     highlights: list[NonEmptyText]
     recommendation_ka: NonEmptyText
-
-
-class SimulationRequest(ContractModel):
-    device_id: NonEmptyText
-    type: AnomalyType
-
-
-class SimulationResponse(ContractModel):
-    status: Literal["simulated"]
-    alert: Literal[True]
 
 
 class DecisionSimulateRequest(ContractModel):

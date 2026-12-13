@@ -108,6 +108,7 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; }
 .brand strong, .mobile-bar strong { font-size: 24px; line-height: 1.2; letter-spacing: -.3px; font-weight: 600; }
 .brand .rail-toggle { margin-right: -8px; }
 .logo { display: flex; height: 39px; align-items: center; gap: 3px; transform: skew(-10deg); }
+.home-link { color: inherit; text-decoration: none; }
 .logo i { background: var(--accent); width: 4.5px; border-radius: 3px; }
 .logo i:nth-child(1) { height: 14px; }
 .logo i:nth-child(2) { height: 26px; }
@@ -125,7 +126,7 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; }
   overflow-y: auto;
   padding: 0 12px 16px;
 }
-.nav-button, .quick-link {
+.nav-button {
   width: 100%;
   display: flex;
   align-items: center;
@@ -137,49 +138,14 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; }
   font-size: 13px;
   font-weight: 500;
 }
-.nav-button svg, .quick-link svg { color: var(--text-3); }
-.nav-button:hover, .quick-link:not(:disabled):hover { background: var(--hover); color: var(--text); }
+.nav-button svg { color: var(--text-3); }
+.nav-button:hover { background: var(--hover); color: var(--text); }
 .nav-button[aria-current] { background: var(--raised); color: var(--text); box-shadow: inset 0 0 0 1px var(--hairline); }
 .nav-button[aria-current] svg { color: var(--accent); }
-.quick { border-top: 1px solid var(--line); margin: 24px 4px 0; padding-top: 24px; }
-.quick h2 { color: var(--text-3); font-size: 12px; font-weight: 500; margin: 0 8px 8px; }
-.quick-link { font-size: 12px; line-height: 1.6; font-weight: 400; padding: 8px; gap: 10px; }
-.quick-link svg { align-self: flex-start; margin-top: 2px; }
 .offline { padding: 9px; color: var(--warning-ink); font-size: 11px; }
-.demo { margin-inline: -8px; padding: 12px 8px 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; }
-.demo h2 { display: flex; align-items: center; gap: 8px; font-weight: 500; color: var(--text); font-size: 12px; margin: 0 4px 12px; }
-.demo h2 svg { color: var(--muted); }
-.demo-buttons {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-.demo-buttons button {
-  display: flex;
-  min-width: 0;
-  padding: 8px 0;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 56px;
-  border-radius: 8px;
-  color: var(--muted);
-  background: var(--raised);
-  border: 1px solid var(--line);
-  font-size: 11px;
-  white-space: nowrap;
-}
-.demo-buttons button span { color: var(--text); }
-.demo-buttons button:hover { background: var(--raised-2); border-color: var(--line-strong); }
-.demo .story {
-  display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px;
-  min-height: 40px; margin-bottom: 8px; border-radius: 8px;
-  font-size: 12px; font-weight: 500; color: #20130b; background: var(--accent);
-  transition: background-color .15s ease;
-}
-.demo .story:not(:disabled):hover { background: #ff9a5c; }
-.demo .story:disabled { opacity: .7; cursor: default; }
+.nav-bottom { margin-top: auto; padding-top: 20px; }
+.user-row { margin-top: 10px; padding: 10px 2px 0 12px; border-top: 1px solid var(--line); }
+.user-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; color: var(--text); }
 .alert-banner {
   padding: 8px 16px;
   background: #5a1d23;
@@ -256,8 +222,8 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; }
   white-space: nowrap;
 }
 .tab:hover { color: var(--text); }
-.tab.current { color: var(--accent); }
-.tab.current::after {
+.tab[aria-selected=true] { color: var(--accent); }
+.tab[aria-selected=true]::after {
   content: "";
   position: absolute;
   bottom: -1px;
@@ -401,15 +367,13 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; }
   .collapsed .brand .rail-toggle { margin: 0; }
   .collapsed .brand .logo { transform: skew(-10deg) scale(.8); }
   .collapsed .logo .dot { display: block; position: absolute; right: -7px; top: -1px; width: 9px; height: 9px; }
-  .collapsed .quick-link, .collapsed .nav-button { justify-content: center; }
-  .collapsed .demo { margin-inline: -10px; padding: 0; border: 0; background: none; }
-  .collapsed .demo button { min-height: 38px; }
-  .collapsed .demo .story { margin-bottom: 4px; }
-  .collapsed .demo-buttons svg { width: 14px; }
+  .collapsed .nav-button { justify-content: center; }
+  .collapsed .user-row { justify-content: center; padding-inline: 0; }
+  .collapsed .user-row .icon-button { margin: 0; }
 }
 @media (min-width: 1001px) and (max-width: 1199px) {
   .shell { --sidebar: 248px; }
-  .nav-button, .quick-link { font-size: 12px; gap: 8px; padding-inline: 6px; }
+  .nav-button { font-size: 12px; gap: 8px; padding-inline: 6px; }
   .rail-scroll { padding: 0 10px 12px; }
   .brand { gap: 8px; padding-inline: 14px; }
   .health { font-size: 10px; }
@@ -429,8 +393,6 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; }
   .starter .tile { width: 27px; height: 27px; }
   .composer { padding-block: 6px 16px; }
   .input-box { padding: 9px; }
-  .quick { margin-top: 10px; padding-top: 14px; }
-  .quick-link { padding-block: 8px; }
   .brand { padding-block: 18px; }
 }
 @media (max-width: 1000px) {

@@ -13,15 +13,16 @@ TBILISI = ZoneInfo("Asia/Tbilisi")
 REPORT_PERIOD = timedelta(days=7)
 CYCLONE_ID = "cyclone-01"
 
-# Alert limits per reading: (warning, critical); a reading above a limit raises that severity.
+# Default alert limits per reading: (warning, critical); a reading above a limit raises that
+# severity. A device's own limits (device_limits) replace these per reading.
 LIMITS = {
     "vibration": (4.5, 6.5),
     "sound_db": (None, 85.0),
     "temperature": (70.0, 80.0),
 }
 
-# Devices that register themselves on first contact: their dashboard name.
-LIVE_DEVICE_NAMES = {"esp32-mpu6050": "ESP32 + MPU6050 (ცოცხალი სენსორი)"}
+# Physical sensors installed on a machine: readings sent under the sensor's id are that machine's.
+SENSOR_MACHINES = {"esp32-mpu6050": "reducer-02"}
 
 DEVICES = (
     (CYCLONE_ID, "ციკლონი #1 (ცემენტის ხაზი)", 640),
@@ -78,6 +79,15 @@ SCHEMA = (
     )
     """,
     """
+    CREATE TABLE IF NOT EXISTS device_limits (
+        device_id TEXT NOT NULL REFERENCES devices(id),
+        reading TEXT NOT NULL CHECK (reading IN ('vibration', 'sound_db', 'temperature')),
+        warning DOUBLE PRECISION CHECK (warning < critical),
+        critical DOUBLE PRECISION NOT NULL,
+        PRIMARY KEY (device_id, reading)
+    )
+    """,
+    """
     CREATE INDEX IF NOT EXISTS telemetry_by_device_time
     ON telemetry(device_id, timestamp DESC, id DESC)
     """,
@@ -111,11 +121,45 @@ def database() -> Iterator[psycopg.Connection]:
         yield connection
 
 
-def _classify(name_ka: str, vibration: float, sound_db: float, temperature: float) -> tuple[str, str]:
+def _device_limits(connection: psycopg.Connection, device_id: str) -> dict:
+    """The device's (warning, critical) per reading: its own where set, the defaults elsewhere."""
+    limits = dict(LIMITS)
+    for row in connection.execute(
+        "SELECT reading, warning, critical FROM device_limits WHERE device_id = %s", (device_id,)
+    ):
+        limits[row["reading"]] = (row["warning"], row["critical"])
+    return limits
+
+
+def _limits_json(limits: dict) -> dict:
+    return {key: {"warning": warning, "critical": critical} for key, (warning, critical) in limits.items()}
+
+
+def set_device_limits(device_id: str, limits: dict) -> dict | None:
+    """Saves every reading's (warning, critical) for one device; None if the device is unknown."""
+    with database() as connection:
+        if not connection.execute("SELECT 1 FROM devices WHERE id = %s", (device_id,)).fetchone():
+            return None
+        with connection.cursor() as cursor:
+            cursor.executemany(
+                """
+                INSERT INTO device_limits (device_id, reading, warning, critical)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (device_id, reading)
+                DO UPDATE SET warning = EXCLUDED.warning, critical = EXCLUDED.critical
+                """,
+                [(device_id, key, *limits[key]) for key in LIMITS],
+            )
+        return _limits_json(_device_limits(connection, device_id))
+
+
+def _classify(
+    name_ka: str, vibration: float, sound_db: float, temperature: float, limits: dict = LIMITS
+) -> tuple[str, str]:
     metrics = (
-        ("ვიბრაცია", vibration, "g", *LIMITS["vibration"]),
-        ("ხმაურის დონე", sound_db, "dB", *LIMITS["sound_db"]),
-        ("ტემპერატურა", temperature, "°C", *LIMITS["temperature"]),
+        ("ვიბრაცია", vibration, "g", *limits["vibration"]),
+        ("ხმაურის დონე", sound_db, "dB", *limits["sound_db"]),
+        ("ტემპერატურა", temperature, "°C", *limits["temperature"]),
     )
     critical = [
         f"{label} {value:g} {unit}"
@@ -152,6 +196,7 @@ INSERT_ALERT = """
 def record_telemetry(
     device_id: str, vibration: float, sound_db: float, temperature: float
 ) -> dict:
+    device_id = SENSOR_MACHINES.get(device_id, device_id)
     with database() as connection:
         connection.execute(
             """
@@ -159,29 +204,21 @@ def record_telemetry(
             VALUES (%s, %s, 0)
             ON CONFLICT (id) DO NOTHING
             """,
-            (device_id, LIVE_DEVICE_NAMES.get(device_id, device_id)),
+            (device_id, device_id),
         )
         device = connection.execute(
             "SELECT name_ka FROM devices WHERE id = %s", (device_id,)
         ).fetchone()
         timestamp = stamp(now_local())
-        severity, message = _classify(device["name_ka"], vibration, sound_db, temperature)
+        severity, message = _classify(
+            device["name_ka"], vibration, sound_db, temperature, _device_limits(connection, device_id)
+        )
         connection.execute(
             INSERT_TELEMETRY, (device_id, timestamp, vibration, sound_db, temperature, severity)
         )
         if severity != "normal":
             connection.execute(INSERT_ALERT, (device_id, timestamp, severity, message))
     return {"status": "ok", "alert": severity != "normal", "severity": severity, "message_ka": message}
-
-
-def simulate_anomaly(device_id: str, anomaly_type: str) -> None:
-    baseline = BASELINES.get(device_id, BASELINES[CYCLONE_ID])
-    readings = {
-        "jam": (9.4, 93.2, 76.5),
-        "overheat": (3.6, 79.0, 94.5),
-        "reset": baseline,
-    }
-    record_telemetry(device_id, *readings[anomaly_type])
 
 
 def _seed_devices(
@@ -360,14 +397,12 @@ def get_device_log(device_id: str, day: str | None = None) -> dict | None:
             """,
             (device_id, next_day, day),
         ).fetchall()
+        limits = _device_limits(connection, device_id)
     return {
         "device": dict(device),
         "date": day,
         "days": days,
-        "limits": {
-            key: {"warning": warning, "critical": critical}
-            for key, (warning, critical) in LIMITS.items()
-        },
+        "limits": _limits_json(limits),
         "entries": [dict(entry) for entry in entries],
         "downtime": [dict(event) for event in downtime],
     }
@@ -467,13 +502,19 @@ def get_dashboard() -> dict:
             "SELECT COUNT(*) AS count FROM alerts WHERE timestamp BETWEEN %s AND %s",
             (midnight, window_end),
         ).fetchone()["count"]
+        # each device's latest 24 readings, oldest first (index telemetry_by_device_time per device)
         telemetry = connection.execute(
             """
-            SELECT SUBSTR(timestamp, 12, 5) AS timestamp, vibration, sound_db, temperature
-            FROM telemetry WHERE device_id = %s
-            ORDER BY telemetry.timestamp DESC, id DESC LIMIT 24
-            """,
-            (CYCLONE_ID,),
+            SELECT d.id AS device_id, SUBSTR(t.timestamp, 12, 5) AS timestamp,
+                   t.vibration, t.sound_db, t.temperature
+            FROM devices AS d
+            CROSS JOIN LATERAL (
+                SELECT id, timestamp, vibration, sound_db, temperature FROM telemetry
+                WHERE device_id = d.id
+                ORDER BY telemetry.timestamp DESC, id DESC LIMIT 24
+            ) AS t
+            ORDER BY d.id, t.timestamp, t.id
+            """
         ).fetchall()
         alerts = connection.execute(
             """
@@ -485,6 +526,10 @@ def get_dashboard() -> dict:
             """
         ).fetchall()
 
+    readings: dict[str, list[dict]] = {}
+    for reading in telemetry:
+        device_id = reading.pop("device_id")
+        readings.setdefault(device_id, []).append(reading)
     tracked_seconds = totals["monitored_count"] * REPORT_PERIOD.total_seconds()
     uptime = 100.0
     if tracked_seconds:
@@ -496,7 +541,8 @@ def get_dashboard() -> dict:
             "alerts_today": alerts_today,
             "estimated_loss_gel": round(totals["loss_gel"], 2),
         },
-        "devices": [dict(device) for device in devices],
-        "recent_telemetry": [dict(reading) for reading in reversed(telemetry)],
+        "devices": [
+            {**device, "recent_telemetry": readings.get(device["id"], [])} for device in devices
+        ],
         "recent_alerts": [dict(alert) for alert in alerts],
     }

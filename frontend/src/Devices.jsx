@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
-import { ArrowLeft, AudioLines, CalendarDays, CircleAlert, Clock, Fingerprint, ScrollText, Thermometer, TriangleAlert, Wallet, Waves } from 'lucide-react'
-import { useDeviceHistory, useDeviceLog } from './api'
+import { ArrowLeft, AudioLines, CalendarDays, CircleAlert, Clock, Fingerprint, ScrollText, Siren, SlidersHorizontal, Thermometer, TriangleAlert, Wallet, Waves } from 'lucide-react'
+import { saveDeviceLimits, useDeviceHistory, useDeviceLog } from './api'
 import { gel, localized } from './content'
 import { Device, DevicePicture, Status, deviceName } from './Dashboard'
 import './devices.css'
@@ -41,9 +41,91 @@ const readingRows = [
   { key: 'temperature', label: 'ტემპერატურა', unit: '°C', icon: Thermometer },
 ]
 
+// The device's current readings that are above a limit, the worst level first
+function breaches(device, limits) {
+  if (!limits) return []
+  return readingRows.flatMap(row => {
+    const { warning, critical } = limits[row.key]
+    const value = device[row.key]
+    const level = value > critical ? 'critical' : warning !== null && value > warning ? 'warning' : null
+    return level ? [{ ...row, value, level, limit: level === 'critical' ? critical : warning }] : []
+  }).sort((a, b) => (a.level === 'critical' ? 0 : 1) - (b.level === 'critical' ? 0 : 1))
+}
+
+// the last reading's recorded status, raised when its values are above limits set since
+const rank = ['normal', 'warning', 'critical']
+const worst = (status, level) => rank.indexOf(level) > rank.indexOf(status) ? level : status
+
+function LimitAlert({ over }) {
+  if (!over.length) return null
+  const level = over[0].level
+  return <div role="alert" className={'surface limit-alert ' + level}>
+    {level === 'critical' ? <Siren size={18}/> : <TriangleAlert size={18}/>}
+    <span>
+      <b>{level === 'critical' ? 'კრიტიკული ლიმიტი გადაჭარბებულია' : 'გაფრთხილების ლიმიტი გადაჭარბებულია'}</b>
+      {' · '}{over.map(item => `${item.label} ${item.value} ${item.unit} > ${item.limit} ${item.unit}`).join(', ')}
+    </span>
+  </div>
+}
+
+// Edits the warning and critical limit of every reading; an empty warning means none
+function LimitsForm({ limits, save, close }) {
+  const [values, setValues] = useState(() => Object.fromEntries(readingRows.map(({ key }) =>
+    [key, { warning: String(limits[key].warning ?? ''), critical: String(limits[key].critical) }])))
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const edit = (key, level) => event => setValues({ ...values, [key]: { ...values[key], [level]: event.target.value } })
+
+  async function submit(event) {
+    event.preventDefault()
+    const next = {}
+    for (const { key, label } of readingRows) {
+      const warning = values[key].warning.trim() === '' ? null : Number(values[key].warning)
+      const critical = values[key].critical.trim() === '' ? NaN : Number(values[key].critical)
+      if (!Number.isFinite(critical) || (warning !== null && !Number.isFinite(warning))) {
+        return setError(label + ': შეიყვანეთ რიცხვი')
+      }
+      if (warning !== null && warning >= critical) {
+        return setError(label + ': გაფრთხილება კრიტიკულ ლიმიტზე ნაკლები უნდა იყოს')
+      }
+      next[key] = { warning, critical }
+    }
+    setError('')
+    setSaving(true)
+    try {
+      await save(next)
+      close()
+    } catch {
+      setError('ლიმიტები ვერ შეინახა — სცადეთ თავიდან')
+      setSaving(false)
+    }
+  }
+
+  return <form className="limits-form" onSubmit={submit}>
+    <table>
+      <thead><tr><th>მაჩვენებელი</th><th>გაფრთხილება &gt;</th><th>კრიტიკული &gt;</th></tr></thead>
+      <tbody>
+        {readingRows.map(({ key, label, unit }) => <tr key={key}>
+          <th scope="row">{label} <small>({unit})</small></th>
+          <td><input type="number" step="any" inputMode="decimal" aria-label={label + ' — გაფრთხილება'}
+            placeholder="არ არის" value={values[key].warning} onChange={edit(key, 'warning')}/></td>
+          <td><input type="number" step="any" inputMode="decimal" required aria-label={label + ' — კრიტიკული'}
+            value={values[key].critical} onChange={edit(key, 'critical')}/></td>
+        </tr>)}
+      </tbody>
+    </table>
+    {error && <p role="alert" className="limits-error">{error}</p>}
+    <div className="limits-actions">
+      <button type="button" onClick={close}>გაუქმება</button>
+      <button type="submit" className="primary" disabled={saving}>{saving ? 'ინახება…' : 'შენახვა'}</button>
+    </div>
+  </form>
+}
+
 // Picture on the left, the device's properties on the right
-function DeviceHero({ device, log, offline }) {
+function DeviceHero({ device, log, limits, over, saveLimits, offline }) {
   const line = device.name_ka.match(/\((.+)\)/)?.[1]
+  const [editing, setEditing] = useState(false)
   const limitText = limit => [
     limit.warning !== null && 'გაფრთხილება > ' + limit.warning,
     'კრიტიკული > ' + limit.critical,
@@ -53,14 +135,21 @@ function DeviceHero({ device, log, offline }) {
     <div className="hero-info">
       <div className="log-title flex items-center">
         <h2 title={device.name_ka}>{deviceName(device.name_ka)}</h2>
-        <Status status={device.status}/>
+        <Status status={worst(device.status, over[0]?.level)}/>
         {offline && <span className="connection offline"><i className="dot"/>დემო მონაცემები</span>}
+        {limits && !editing && <button type="button" className="limits-button" onClick={() => setEditing(true)}>
+          <SlidersHorizontal size={15}/>ლიმიტები
+        </button>}
       </div>
       {line && <p className="hero-line">{line}</p>}
+      {editing && <LimitsForm limits={limits} save={saveLimits} close={() => setEditing(false)}/>}
       <dl className="hero-props">
         {readingRows.map(({ key, label, unit, icon: Icon }) => <div key={key}>
           <dt><Icon size={15}/>{label}</dt>
-          <dd><b>{device[key]} {unit}</b>{log && <small>{limitText(log.limits[key])} {unit}</small>}</dd>
+          <dd>
+            <b className={over.find(item => item.key === key)?.level}>{device[key]} {unit}</b>
+            {limits && <small>{limitText(limits[key])} {unit}</small>}
+          </dd>
         </div>)}
         <div>
           <dt><Clock size={15}/>ბოლო მონაცემი</dt>
@@ -84,6 +173,12 @@ function DeviceLog({ device, theme, back }) {
   const [date, setDate] = useState(null)
   const [shown, setShown] = useState(PAGE)
   const { log, offline } = useDeviceLog(device, date, date ? '' : device.last_seen)
+  // limits saved on this page; until then the device's limits from the log
+  const [savedLimits, setSavedLimits] = useState(null)
+  const limits = savedLimits ?? log?.limits
+  const over = breaches(device, limits)
+  // demo data has no server to save to, so the limits only apply on this page
+  const saveLimits = async next => setSavedLimits(offline ? next : await saveDeviceLimits(device.id, next))
   const entries = log?.entries ?? []
   const count = severity => entries.filter(entry => entry.severity === severity).length
   // The chart shows the selected day's readings, or averages over a longer period
@@ -125,7 +220,9 @@ function DeviceLog({ device, theme, back }) {
 
   return <div className="devices-page">
     <button className="back-link" onClick={back}><ArrowLeft size={16}/>ყველა მოწყობილობა</button>
-    <DeviceHero device={device} log={log} offline={offline || history.offline}/>
+    <LimitAlert over={over}/>
+    <DeviceHero device={device} log={log} limits={limits} over={over} saveLimits={saveLimits}
+      offline={offline || history.offline}/>
 
     <section aria-label="თარიღის არჩევა" className="day-chips">
       <CalendarDays size={16}/>
@@ -147,7 +244,8 @@ function DeviceLog({ device, theme, back }) {
       </div>)}
 
       <Suspense fallback={<div className="surface trend"/>}>
-        <Trend readings={readings} theme={theme} counts={[]} title={chartTitle} actions={periodControl}/>
+        <Trend readings={readings} theme={theme} counts={[]} title={chartTitle} actions={periodControl}
+          limits={limits}/>
       </Suspense>
 
       <section className="surface log-card">

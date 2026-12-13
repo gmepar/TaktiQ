@@ -46,11 +46,11 @@ Response JSON:
       "vibration": 2.1,
       "sound_db": 65.0,
       "temperature": 55.0,
-      "last_seen": "2026-12-12T20:15:00"
+      "last_seen": "2026-12-12T20:15:00",
+      "recent_telemetry": [
+        { "timestamp": "20:10", "vibration": 2.1, "sound_db": 65.0, "temperature": 55.0 }
+      ]
     }
-  ],
-  "recent_telemetry": [
-    { "timestamp": "20:10", "vibration": 2.1, "sound_db": 65.0, "temperature": 55.0 }
   ],
   "recent_alerts": [
     { "id": 1, "device_name_ka": "ციკლონი #1", "severity": "critical", "message_ka": "...", "timestamp": "20:14" }
@@ -90,11 +90,6 @@ Response JSON:
   "recommendation_ka": "..."
 }
 
-### 5. POST /api/simulate/anomaly
-Backup trigger for live demo. Injects a critical spike into `cyclone-01` and creates an alert.
-Request JSON: { "device_id": "cyclone-01", "type": "jam" | "overheat" | "reset" }
-Response JSON: { "status": "simulated", "alert": true }
-
 ### 6. GET /api/devices/{device_id}/log?date=YYYY-MM-DD
 One device's readings for one day, newest first (Devices page). `date` is optional: without it the latest day with readings is returned. Unknown device → 404, malformed date → 422.
 Response JSON:
@@ -115,7 +110,16 @@ Response JSON:
     { "started_at": "2026-12-10T08:40:00", "ended_at": "2026-12-10T11:10:00", "reason_ka": "..." }
   ]
 }
-`message_ka` is null for normal readings. `limits` are the alert thresholds: a reading above `warning` or `critical` gets that severity. `hourly_loss_gel` is what an hour of downtime costs.
+`message_ka` is null for normal readings. `limits` are this device's alert thresholds (see 8): a reading above `warning` or `critical` gets that severity. `hourly_loss_gel` is what an hour of downtime costs.
+
+### 8. PUT /api/devices/{device_id}/limits
+Sets one device's alert limits (the Devices page "ლიმიტები" editor). All three readings are required; `warning` may be null (no warning level) and must be below `critical`. New readings from this device are classified with these limits; readings already stored keep their severity. Devices without saved limits use the defaults (4.5/6.5 g, —/85 dB, 70/80 °C). Unknown device → 404, missing reading, non-number or warning ≥ critical → 422.
+Request JSON (response is the saved limits, same shape):
+{
+  "vibration": { "warning": 4.5, "critical": 6.5 },
+  "sound_db": { "warning": null, "critical": 85 },
+  "temperature": { "warning": 70, "critical": 80 }
+}
 
 ### 7. GET /api/devices/{device_id}/history?start=YYYY-MM-DD&end=YYYY-MM-DD
 Average readings over a date range, oldest first (the Devices page chart). `start` and `end` are inclusive and optional: a missing one means the first or last day with readings, so no parameters returns all data. Ranges of up to 14 days are averaged per hour (`time` is `YYYY-MM-DDTHH`), longer ones per day (`time` is `YYYY-MM-DD`). Unknown device → 404, malformed date or start after end → 422.

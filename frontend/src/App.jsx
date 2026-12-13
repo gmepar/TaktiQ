@@ -1,33 +1,33 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Boxes, Check, CirclePlay, CircleStop, Gauge, House, LoaderCircle, Menu,
-  Moon, PanelLeftClose, PanelLeftOpen, Play, Sun, RotateCcw, MessageSquareText, ThermometerSun,
-  TriangleAlert, Volume2, VolumeX, WifiOff, X,
+  Boxes, CalendarClock, Check, Gauge, Menu, Moon, PanelLeftClose, PanelLeftOpen, Settings, Sun, MessageSquareText,
+  TriangleAlert, Volume2, VolumeX, Wallet, X,
 } from 'lucide-react'
 import { ask, useMonitoring } from './api'
 import { useAlarm } from './audio'
 import { localized, scenarios } from './content'
 import Chat from './Chat'
-import Dashboard from './Dashboard'
+import Dashboard, { roles } from './Dashboard'
 import Devices from './Devices'
+import Finance from './Finance'
+import Forecast from './Forecast'
 
 const compactLayout = window.matchMedia('(max-width: 1000px)')
+// Shown at the bottom of the sidebar; a placeholder until the app has sign-in.
+const USER_NAME = 'გიორგი ბერიძე'
+// The landing page: served at / in production (the app lives at /app/), a static file in dev.
+const HOME = import.meta.env.DEV ? '/landing/index.html' : '/'
 
+// The pages; the first one is the default (served at the bare URL).
+// The sidebar lists them in this order, except the assistant, which sits pinned at its bottom.
 const views = [
   { id: 'dashboard', icon: Gauge, title: 'მონიტორინგი' },
   { id: 'devices', icon: Boxes, title: 'მოწყობილობები' },
+  { id: 'forecast', icon: CalendarClock, title: 'პროგნოზი' },
+  { id: 'finance', icon: Wallet, title: 'ფინანსური მიმოხილვა' },
   { id: 'chat', icon: MessageSquareText, title: 'AI ასისტენტი' },
 ]
 
-// The presenter's one-click story: calm plant, the cyclone jams, the AI explains what to do
-const storyQuestion = 'ციკლონი #1 გაჩერდა. რა მოხდა და რა გავაკეთოთ ახლავე?'
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
-
-const simulations = [
-  { id: 'jam', title: 'გაჭედვა', icon: CircleStop },
-  { id: 'overheat', title: 'გადახურება', icon: ThermometerSun },
-  { id: 'reset', title: 'აღდგენა', icon: RotateCcw },
-]
 
 function SoundButton({ alarm }) {
   const Icon = alarm.muted ? VolumeX : Volume2
@@ -52,16 +52,29 @@ function AlertBanner({ devices, alerts, alarm }) {
   </div>
 }
 
-function Sidebar({ collapsed, toggle, critical, connection, close, view, navigate, launch, loading, simulate, simulating, story, runStory }) {
+function Sidebar({ collapsed, toggle, critical, close, view, role, navigate }) {
   const status = critical ? 'კრიტიკული განგაში' : 'სისტემა ნორმაშია'
   const switchLabel = collapsed ? 'მენიუს გაშლა' : 'მენიუს დაკეცვა'
+  const pageButton = ({ id, icon: Icon, title }) => <button key={id} className="nav-button" title={title} aria-label={title}
+    aria-current={view === id && (id !== 'dashboard' || role === 'live') ? 'page' : undefined}
+    onClick={() => navigate(id)}>
+    <Icon size={18} /><span className="rail-label">{title}</span>
+  </button>
+  const roleButton = ({ id, icon: Icon, label }) => <button key={id} className="nav-button" title={label} aria-label={label}
+    aria-current={view === 'dashboard' && role === id ? 'page' : undefined}
+    onClick={() => navigate('dashboard', id)}>
+    <Icon size={18} /><span className="rail-label">{label}</span>
+  </button>
+  // the role views (Engineer) sit right under Devices
+  const menu = views.filter(page => page.id !== 'chat')
+    .flatMap(page => page.id === 'devices' ? [pageButton(page), ...roles.map(roleButton)] : [pageButton(page)])
   return <aside className="navigation flex flex-col">
     <div className="brand flex items-center gap-3">
-      <div className="logo" title={status}><i/><i/><i/><i/><i/>
+      <a className="logo" href={HOME} title="მთავარი გვერდი" aria-label="მთავარი გვერდი"><i/><i/><i/><i/><i/>
         <span className={'dot ' + (critical ? 'red' : 'green')}/>
-      </div>
+      </a>
       <div className="rail-label">
-        <strong>TaktiQ</strong>
+        <a className="home-link" href={HOME}><strong>TaktiQ</strong></a>
         <div className="health flex items-center gap-1.5">
           <span className={'dot ' + (critical ? 'red' : 'green')} />{status}
         </div>
@@ -73,61 +86,31 @@ function Sidebar({ collapsed, toggle, critical, connection, close, view, navigat
     </div>
     <div className="rail-scroll flex min-h-0 flex-1 flex-col overflow-y-auto">
       <nav className="flex flex-col gap-1" aria-label="ხედის არჩევა">
-        {views.filter(item => !item.hidden).map(({ id, icon: Icon, title }) => <button key={id} className="nav-button"
-          title={title} aria-label={title} aria-current={view === id ? 'page' : undefined}
-          onClick={() => navigate(id)}>
-          <Icon size={18} /><span className="rail-label">{title}</span>
-        </button>)}
-        {/* the marketing page is a static file next to the app */}
-        <a className="nav-button" href="/landing/index.html" title="მთავარი გვერდი" aria-label="მთავარი გვერდი">
-          <House size={18}/><span className="rail-label">მთავარი გვერდი</span>
-        </a>
+        {menu}
       </nav>
-      <div className="quick">
-        <h2 className="rail-label">სწრაფი სცენარები</h2>
-        {scenarios.map(({ icon: Icon, title }, index) => <button key={title} className="quick-link"
-          title={title} aria-label={title} disabled={loading} onClick={() => launch(index)}>
-          <Icon size={16}/><span className="rail-label">{title}</span>
-        </button>)}
-      </div>
-      <div className="mt-auto pt-5">
-        {connection === 'offline' && <div className="offline flex items-center gap-2" title="დემო მონაცემები">
-          <WifiOff size={15}/><span className="rail-label">დემო მონაცემები</span>
-        </div>}
-        <section className="demo">
-          <h2 className="rail-label"><CirclePlay size={16}/>დემო მართვა</h2>
-          <button className="story" title="დემოს გაშვება" aria-label="დემოს გაშვება" disabled={story || loading || !!simulating}
-            onClick={runStory}>
-            {story ? <LoaderCircle size={16} className="animate-spin"/> : <Play size={16}/>}
-            <span className="rail-label">{story ? 'დემო მიმდინარეობს' : 'დემოს გაშვება'}</span>
-          </button>
-          <div className="demo-buttons grid grid-cols-3 gap-1.5">
-            {simulations.map(({ id, title, icon: Icon }) => <button key={id}
-              title={title} aria-label={title} disabled={!!simulating || story} onClick={() => simulate(id)}>
-              {simulating === id ? <LoaderCircle size={16} className="animate-spin"/> : <Icon size={16}/>}
-              <span className="rail-label">{title}</span>
-            </button>)}
-          </div>
-        </section>
+      <nav className="nav-bottom flex flex-col gap-1" aria-label="AI ასისტენტი">
+        {pageButton(views.find(page => page.id === 'chat'))}
+      </nav>
+      <div className="user-row flex items-center gap-2">
+        <span className="user-name rail-label" title={USER_NAME}>{USER_NAME}</span>
+        <button className="icon-button ml-auto" aria-label="პარამეტრები" title="პარამეტრები"><Settings size={18}/></button>
       </div>
     </div>
   </aside>
 }
 
-const DASHBOARD_ROLES = ['live', 'manager', 'reliability', 'maintenance', 'shift']
-
 function pageFromHash() {
   const id = location.hash.slice(1).split('/')[0]
-  return views.some(item => item.id === id) ? id : 'chat'
+  return views.some(item => item.id === id) ? id : views[0].id
 }
 
 function roleFromHash() {
   const id = location.hash.slice(1).split('/')[1]
-  return DASHBOARD_ROLES.includes(id) ? id : 'live'
+  return roles.some(role => role.id === id) ? id : 'live'
 }
 
 function App() {
-  const { data, connection, simulate, simulating, reportTelemetry } = useMonitoring()
+  const { data, connection } = useMonitoring()
   const critical = data.devices.filter(device => device.status === 'critical')
   const level = critical.length ? 'critical' : data.devices.some(device => device.status === 'warning') ? 'warning' : 'normal'
   const alarm = useAlarm(critical.map(device => device.id).join(','))
@@ -142,7 +125,6 @@ function App() {
   const panelScroll = useRef(null)
   const latest = useRef(data)
   latest.current = data
-  const [story, setStory] = useState(false)
   const [messages, setMessages] = useState([])
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState('')
@@ -194,23 +176,21 @@ function App() {
     if (next === 'dashboard') setDashboardRole(role)
     setDeviceId(null)
     setMenu(false)
-    const hash = next === 'chat'
-      ? location.pathname
-      : next === 'dashboard' && role !== 'live'
-      ? '#dashboard/' + role
+    const hash = next === 'dashboard'
+      ? role === 'live' ? location.pathname : '#dashboard/' + role
       : '#' + next
     history.replaceState(null, '', hash)
-  }
-
-  function openDashboardRole(role) {
-    setDashboardRole(role)
-    history.replaceState(null, '', '#dashboard' + (role === 'live' ? '' : '/' + role))
-    panelScroll.current?.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function openDevice(id) {
     setDeviceId(id)
     history.replaceState(null, '', '#devices' + (id ? '/' + id : ''))
+  }
+
+  // from a Monitoring card straight to that device's page
+  function showDevice(id) {
+    navigate('devices')
+    openDevice(id)
   }
 
   async function send(text) {
@@ -233,33 +213,11 @@ function App() {
     setMessages([])
   }
 
-  async function runDemo(type) {
-    setMenu(false)
-    await simulate(type, 'cyclone-01')
-    setNotice(({ reset: 'ციკლონი აღდგენილია', jam: 'გაჭედვის სიმულაცია გაეშვა', overheat: 'გადახურების სიმულაცია გაეშვა' })[type])
-  }
-
-  async function runStory() {
-    if (story || loading) return
-    setStory(true)
-    setMenu(false)
-    resetChat()
-    navigate('dashboard', 'live')
-    try {
-      setNotice('დემო: სისტემის საწყისი მდგომარეობა…')
-      await simulate('reset', 'cyclone-01')
-      await wait(2200)
-      setNotice('დემო: ციკლონი #1-ზე გაჭედვა დაფიქსირდა!')
-      await simulate('jam', 'cyclone-01')
-      await wait(3200)
-      await send(storyQuestion)
-    } finally {
-      setStory(false)
-    }
-  }
 
   const isCritical = critical.length > 0
+  // a role page is titled by its role; the header icon stays the section's
   const page = views.find(item => item.id === view)
+  const pageTitle = view === 'dashboard' && roles.find(item => item.id === dashboardRole)?.label || page.title
   const tools = <div className="header-tools ml-auto flex items-center">
     {themeButton}
     {!isCritical && <span className="main-sound"><SoundButton alarm={alarm}/></span>}
@@ -269,11 +227,10 @@ function App() {
     <div className={['shell', collapsed && 'collapsed', menu && 'menu-open'].filter(Boolean).join(' ')}>
       {menu && <button className="scrim" aria-label="მენიუს დახურვა" onClick={() => setMenu(false)}/>}
       <Sidebar collapsed={collapsed} toggle={() => setCollapsed(!collapsed)} critical={isCritical}
-        close={() => setMenu(false)} view={view} navigate={navigate} launch={launch} loading={loading}
-        simulate={runDemo} simulating={simulating} connection={connection} story={story} runStory={runStory}/>
+        close={() => setMenu(false)} view={view} role={dashboardRole} navigate={navigate}/>
       <div className="mobile-bar items-center gap-2">
         <button className="icon-button" aria-label="მენიუს გახსნა" onClick={() => setMenu(true)}><Menu size={20}/></button>
-        <strong>TaktiQ</strong>
+        <a className="home-link" href={HOME}><strong>TaktiQ</strong></a>
         <span className={'dot ' + (isCritical ? 'red' : 'green')}/>
         <div className="ml-auto flex items-center">
           {connection === 'offline' && <span className="offline">დემო მონაცემები</span>}
@@ -286,14 +243,19 @@ function App() {
             openDashboard={() => navigate('dashboard')}/>
         : <main className="workspace flex min-h-0 min-w-0 flex-col">
           <header className="pane-header">
-            <h2 className="page-title flex items-center gap-2.5"><page.icon size={17}/>{page.title}</h2>
+            <h2 className="page-title flex items-center gap-2.5"><page.icon size={17}/>{pageTitle}</h2>
             {tools}
           </header>
-          <div ref={panelScroll} className="panel-scroll min-h-0 flex-1 overflow-y-auto" key={view}>
+          <div ref={panelScroll} className="panel-scroll min-h-0 flex-1 overflow-y-auto"
+            key={view === 'dashboard' ? view + '/' + dashboardRole : view}>
             {view === 'dashboard'
               ? <Dashboard data={data} connection={connection} theme={theme}
-                  role={dashboardRole} openRole={openDashboardRole}
-                  reportTelemetry={reportTelemetry} onNotify={setNotice}/>
+                  role={dashboardRole} openRole={role => navigate('dashboard', role)} openDevice={showDevice}
+                  onNotify={setNotice}/>
+              : view === 'finance'
+              ? <Finance/>
+              : view === 'forecast'
+              ? <Forecast devices={data.devices}/>
               : <Devices devices={data.devices} connection={connection} theme={theme} selected={deviceId} open={openDevice}/>}
           </div>
         </main>}

@@ -30,13 +30,7 @@ export const assets = [
   { id: 'packaging-03', name: 'შეფუთვის ხაზი', part: 'ტომრების მანქანა', device: 'Power', sensor: 'TQ-P-0030', x: 885, y: 472, status: 'running', temp: 48, vib: 1.5, hours: 4380, crit: 2, insights: 0, live: true },
 ]
 
-// Plant manager
-export const managerStats = [
-  { label: 'ხელმისაწვდომობა, დეკემბერი', value: '94,6%', change: '+1,8 პ.პ. ნოემბერთან', good: true },
-  { label: 'დანაკარგი, დეკემბერი', value: '18 420 ₾', change: '3 150 ₾-ით ნაკლები ნოემბერთან', good: true },
-  { label: 'აცილებული ზარალი', value: '41 600 ₾', change: '3 დახურული მოვლენა', good: true },
-  { label: 'ღია სამუშაოები', value: '7', change: '2 ვადაგადაცილებული', good: false },
-]
+// Financial overview
 export const losses = [
   { name: 'ციკლონი #1', reason: 'ჩაკეტვა, 4 გაჩერება', value: 6380 },
   { name: 'ID ვენტილატორი', reason: 'შემცირებული სიჩქარე', value: 4120 },
@@ -87,13 +81,6 @@ export const spectrum = (() => {
   }
   return rows
 })()
-export const bands = [
-  { name: 'ღვედი', range: '0–50 ჰც' },
-  { name: 'კონსტრუქცია', range: '20–100 ჰც' },
-  { name: 'საკისარი, გვიანი ეტაპი', range: '200–500 ჰც' },
-  { name: 'შეზეთვა', range: '500 ჰც – 10 კჰც', hit: true },
-  { name: 'საკისარი, ადრეული ეტაპი', range: '2–6 კჰც', hit: true },
-]
 export const lifecycle = [
   { when: '4 დეკ, 09:12', kind: 'alarm', title: 'განგაში: ვიბრაციის პიკი გაიზარდა', who: 'TaktiQ Motor · TQ-M-0142' },
   { when: '7 დეკ, 14:30', kind: 'ai', title: 'AI დიაგნოზი: შიდა რგოლის ცვეთა, ადრეული ეტაპი', who: 'სიხშირე 2–3 კჰც, 9-ჯერ ნორმაზე მეტი' },
@@ -139,31 +126,18 @@ export const cycles = [
   { asset: 'კონვეიერი #1', task: 'ღვედის დაჭიმვა', every: 1000, used: 610, next: '2 იან' },
 ]
 
-// Shift lead (manufacturing engineer)
-export const oee = { value: 71.1, availability: 88, performance: 86, quality: 94 }
-export const shiftStats = [
-  { label: 'გამოშვება, A ცვლა', value: '312 ტ', change: 'გეგმა 336 ტ' },
-  { label: 'გაჩერებები დღეს', value: '4', change: '3 ციკლონზე' },
-  { label: 'გაჩერების დრო დღეს', value: '2 სთ 25 წთ', change: '35 წთ-ით მეტი გუშინდელზე', bad: true },
-]
-export const output = [
-  ['06', 41], ['07', 43], ['08', 42], ['09', 40], ['10', 14], ['11', 31], ['12', 42], ['13', 44], ['14', 39],
-].map(([h, t]) => ({ h: h + ':00', t, plan: 42 }))
-export const reasons = [
-  { name: 'ციკლონის ჩაკეტვა', minutes: 85 },
-  { name: 'ნედლეულის ნაკლებობა', minutes: 30 },
-  { name: 'გეგმიური მოვლა', minutes: 15 },
-  { name: 'ძაბვის ვარდნა', minutes: 10 },
-  { name: 'მიზეზი არ არის მითითებული', minutes: 5, open: true },
-]
-export const shifts = [
-  { name: 'C ცვლა', time: 'გუშინ 22:00–06:00', tons: 298, stops: 2, oee: 72 },
-  { name: 'A ცვლა', time: '06:00–14:00', tons: 312, stops: 3, oee: 74 },
-  { name: 'B ცვლა', time: '14:00-დან, მიმდინარე', tons: 21, stops: 1, oee: 69, current: true },
-]
-export const chat = [
-  { time: '10:02', who: 'ლ. ჯაფარიძე', role: 'ოპერატორი', text: 'ციკლონი #1 ისევ იჭედება, ხაზს ვაჩერებ', tag: 'alarm' },
-  { time: '10:03', who: 'TaktiQ', role: 'სისტემა', text: 'ჩაკეტვა დადასტურდა: ვიბრაცია 6,8 g. დანაკარგი ≈ 850 ₾ საათში', bot: true },
-  { time: '10:41', who: 'გ. ბერიძე', role: 'მექანიკოსი', text: 'კონუსი გაწმენდილია, ვრთავთ', tag: 'running' },
-  { time: '13:20', who: 'ნ. კაპანაძე', role: 'ცვლის უფროსი', text: 'B ცვლას: ქაღალდის ტომრები 2 საათში თავდება, საწყობს ვუთხარი' },
+// Forecast: next maintenance per live device (hours from now) and the parts to have ready for it.
+// Kiln fan matches the Engineer page: bearing swap at the 19 Dec planned stop.
+export const forecast = [
+  { id: 'cyclone-01', task: 'კონუსის გაწმენდა და კედლის შემოწმება', hours: 6,
+    parts: [{ name: 'ცვეთამედეგი ფირფიტა', qty: '2 ც' }] },
+  { id: 'packaging-03', task: 'ღვედის დაჭიმვა', hours: 18, parts: [] },
+  { id: 'compressor-05', task: 'ჰაერის ფილტრის შეცვლა', hours: 40,
+    parts: [{ name: 'ჰაერის ფილტრი', qty: '1 ც' }] },
+  { id: 'reducer-02', task: 'ზეთის შეცვლა', hours: 72,
+    parts: [{ name: 'რედუქტორის ზეთი', qty: '20 ლ' }, { name: 'ზეთის ფილტრი', qty: '1 ც' }] },
+  { id: 'kiln-fan-06', task: 'საკისრის შეცვლა, ძრავის მხარე', hours: 138,
+    parts: [{ name: 'საკისარი 22320 E', qty: '1 ც' }, { name: 'საპოხი ცხიმი', qty: '5 კგ' }] },
+  { id: 'extruder-04', task: 'გამაცხელებლის ზონების შემოწმება', hours: 216,
+    parts: [{ name: 'თერმოწყვილი, K ტიპი', qty: '2 ც' }] },
 ]
