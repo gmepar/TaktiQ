@@ -3,12 +3,13 @@ import {
   applyTelemetryDemo,
   createDemoDashboard,
   demoAnalytics,
-  demoDeviceLog,
+  demoDeviceHistory, demoDeviceLog,
   demoSimulateDecisions,
   simulateDemo,
 } from './demo'
 
-const baseURL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '')
+// Dev talks to the local uvicorn; a production build calls /api on its own origin (Vercel).
+const baseURL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '')).replace(/\/+$/, '')
 
 async function request(path, payload, timeout) {
   const controller = new AbortController()
@@ -146,6 +147,27 @@ export function useDeviceLog(device, date, revision) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, date, revision])
   return state.log?.device.id === id ? state : { log: null, offline: false }
+}
+// range: { start, end } as YYYY-MM-DD, either one may be empty (open-ended); null loads nothing
+export function useDeviceHistory(device, range, revision) {
+  const [state, setState] = useState({ history: null, offline: false, key: '' })
+  const id = device?.id
+  const query = range ? new URLSearchParams(Object.entries(range).filter(([, value]) => value)).toString() : null
+  const key = id + '?' + query
+  useEffect(() => {
+    if (!id || query === null) return
+    let current = true
+    request('/api/devices/' + encodeURIComponent(id) + '/history' + (query && '?' + query), null, 4000)
+      .then(history => {
+        if (!Array.isArray(history?.points)) throw new Error('მონაცემები არასრულია')
+        if (current) setState({ history, offline: false, key })
+      })
+      .catch(() => current && setState({ history: demoDeviceHistory(device, range), offline: true, key }))
+    return () => { current = false }
+    // device and range are read through key and the fallback; key and revision decide when to reload
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, revision])
+  return state.key === key ? state : { history: null, offline: false }
 }
 
 export async function ask(prompt, dashboard) {

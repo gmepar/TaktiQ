@@ -1,16 +1,24 @@
 import os
 import random
-import sqlite3
 from collections.abc import Iterator
-from contextlib import closing, contextmanager
+from contextlib import contextmanager
 from datetime import datetime, time, timedelta
-from pathlib import Path
 from zoneinfo import ZoneInfo
+
+import psycopg
+from psycopg.rows import dict_row
 
 
 TBILISI = ZoneInfo("Asia/Tbilisi")
 REPORT_PERIOD = timedelta(days=7)
 CYCLONE_ID = "cyclone-01"
+
+# Alert limits per reading: (warning, critical); a reading above a limit raises that severity.
+LIMITS = {
+    "vibration": (4.5, 6.5),
+    "sound_db": (None, 85.0),
+    "temperature": (70.0, 80.0),
+}
 
 # Devices that register themselves on first contact: their dashboard name.
 LIVE_DEVICE_NAMES = {"esp32-mpu6050": "ESP32 + MPU6050 (ცოცხალი სენსორი)"}
@@ -35,24 +43,25 @@ SCHEMA = (
     """
     CREATE TABLE IF NOT EXISTS devices (
         id TEXT PRIMARY KEY NOT NULL,
+        position BIGINT GENERATED ALWAYS AS IDENTITY,
         name_ka TEXT NOT NULL,
-        hourly_loss_gel REAL NOT NULL CHECK (hourly_loss_gel >= 0)
+        hourly_loss_gel DOUBLE PRECISION NOT NULL CHECK (hourly_loss_gel >= 0)
     )
     """,
     """
     CREATE TABLE IF NOT EXISTS telemetry (
-        id INTEGER PRIMARY KEY,
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         device_id TEXT NOT NULL REFERENCES devices(id),
         timestamp TEXT NOT NULL,
-        vibration REAL NOT NULL,
-        sound_db REAL NOT NULL,
-        temperature REAL NOT NULL,
+        vibration DOUBLE PRECISION NOT NULL,
+        sound_db DOUBLE PRECISION NOT NULL,
+        temperature DOUBLE PRECISION NOT NULL,
         severity TEXT NOT NULL CHECK (severity IN ('normal', 'warning', 'critical'))
     )
     """,
     """
     CREATE TABLE IF NOT EXISTS alerts (
-        id INTEGER PRIMARY KEY,
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         device_id TEXT NOT NULL REFERENCES devices(id),
         timestamp TEXT NOT NULL,
         severity TEXT NOT NULL CHECK (severity IN ('warning', 'critical')),
@@ -61,7 +70,7 @@ SCHEMA = (
     """,
     """
     CREATE TABLE IF NOT EXISTS downtime_events (
-        id INTEGER PRIMARY KEY,
+        id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         device_id TEXT NOT NULL REFERENCES devices(id),
         started_at TEXT NOT NULL,
         ended_at TEXT NOT NULL CHECK (ended_at > started_at),
@@ -85,36 +94,28 @@ def stamp(value: datetime) -> str:
     return value.isoformat(timespec="seconds")
 
 
-def _database_path() -> Path:
-    configured_path = os.getenv("TAKTIQ_DB_PATH")
-    if configured_path:
-        return Path(configured_path).expanduser()
-    return Path(__file__).resolve().with_name("taktiq.db")
+def _database_url() -> str:
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        raise RuntimeError("DATABASE_URL is not set (put it in backend/.env for local runs)")
+    return url
 
 
 @contextmanager
-def database(*, write: bool = False) -> Iterator[sqlite3.Connection]:
-    with closing(sqlite3.connect(_database_path(), timeout=10, isolation_level=None)) as connection:
-        connection.row_factory = sqlite3.Row
-        connection.execute("PRAGMA foreign_keys = ON")
-        with connection:
-            connection.execute("BEGIN IMMEDIATE" if write else "BEGIN")
-            yield connection
+def database() -> Iterator[psycopg.Connection]:
+    """One transaction: committed when the block ends, rolled back if it raises."""
+    # prepare_threshold=None: Neon's pooled endpoint (PgBouncer) shares server sessions.
+    with psycopg.connect(
+        _database_url(), row_factory=dict_row, prepare_threshold=None, connect_timeout=10
+    ) as connection:
+        yield connection
 
 
-def _save_reading(
-    connection: sqlite3.Connection,
-    device_id: str,
-    name_ka: str,
-    timestamp: str,
-    vibration: float,
-    sound_db: float,
-    temperature: float,
-) -> dict:
+def _classify(name_ka: str, vibration: float, sound_db: float, temperature: float) -> tuple[str, str]:
     metrics = (
-        ("ვიბრაცია", vibration, "g", 4.5, 6.5),
-        ("ხმაურის დონე", sound_db, "dB", None, 85),
-        ("ტემპერატურა", temperature, "°C", 70, 80),
+        ("ვიბრაცია", vibration, "g", *LIMITS["vibration"]),
+        ("ხმაურის დონე", sound_db, "dB", *LIMITS["sound_db"]),
+        ("ტემპერატურა", temperature, "°C", *LIMITS["temperature"]),
     )
     critical = [
         f"{label} {value:g} {unit}"
@@ -135,44 +136,42 @@ def _save_reading(
     else:
         severity = "normal"
         message = f"{name_ka} — სენსორების მაჩვენებლები ნორმაშია."
+    return severity, message
 
-    connection.execute(
-        """
-        INSERT INTO telemetry (device_id, timestamp, vibration, sound_db, temperature, severity)
-        VALUES (?, ?, ?, ?, ?, ?)
-        """,
-        (device_id, timestamp, vibration, sound_db, temperature, severity),
-    )
-    if severity != "normal":
-        connection.execute(
-            """
-            INSERT INTO alerts (device_id, timestamp, severity, message_ka)
-            VALUES (?, ?, ?, ?)
-            """,
-            (device_id, timestamp, severity, message),
-        )
-    return {"status": "ok", "alert": severity != "normal", "severity": severity, "message_ka": message}
+
+INSERT_TELEMETRY = """
+    INSERT INTO telemetry (device_id, timestamp, vibration, sound_db, temperature, severity)
+    VALUES (%s, %s, %s, %s, %s, %s)
+"""
+INSERT_ALERT = """
+    INSERT INTO alerts (device_id, timestamp, severity, message_ka)
+    VALUES (%s, %s, %s, %s)
+"""
 
 
 def record_telemetry(
     device_id: str, vibration: float, sound_db: float, temperature: float
 ) -> dict:
-    with database(write=True) as connection:
+    with database() as connection:
         connection.execute(
             """
             INSERT INTO devices (id, name_ka, hourly_loss_gel)
-            VALUES (?, ?, 0)
+            VALUES (%s, %s, 0)
             ON CONFLICT (id) DO NOTHING
             """,
             (device_id, LIVE_DEVICE_NAMES.get(device_id, device_id)),
         )
         device = connection.execute(
-            "SELECT name_ka FROM devices WHERE id = ?", (device_id,)
+            "SELECT name_ka FROM devices WHERE id = %s", (device_id,)
         ).fetchone()
-        return _save_reading(
-            connection, device_id, device["name_ka"], stamp(now_local()),
-            vibration, sound_db, temperature,
+        timestamp = stamp(now_local())
+        severity, message = _classify(device["name_ka"], vibration, sound_db, temperature)
+        connection.execute(
+            INSERT_TELEMETRY, (device_id, timestamp, vibration, sound_db, temperature, severity)
         )
+        if severity != "normal":
+            connection.execute(INSERT_ALERT, (device_id, timestamp, severity, message))
+    return {"status": "ok", "alert": severity != "normal", "severity": severity, "message_ka": message}
 
 
 def simulate_anomaly(device_id: str, anomaly_type: str) -> None:
@@ -186,14 +185,18 @@ def simulate_anomaly(device_id: str, anomaly_type: str) -> None:
 
 
 def _seed_devices(
-    connection: sqlite3.Connection, now: datetime, target_devices: tuple[tuple[str, str, int], ...]
+    connection: psycopg.Connection, now: datetime, target_devices: tuple[tuple[str, str, int], ...]
 ) -> None:
     if not target_devices:
         return
-    connection.executemany(
-        "INSERT OR IGNORE INTO devices (id, name_ka, hourly_loss_gel) VALUES (?, ?, ?)",
-        target_devices,
-    )
+    with connection.cursor() as cursor:
+        cursor.executemany(
+            """
+            INSERT INTO devices (id, name_ka, hourly_loss_gel) VALUES (%s, %s, %s)
+            ON CONFLICT (id) DO NOTHING
+            """,
+            target_devices,
+        )
     target_ids = {device_id for device_id, _, _ in target_devices}
     outages = {device_id: [] for device_id in target_ids}
     all_anomaly_readings = {
@@ -241,7 +244,7 @@ def _seed_devices(
         connection.execute(
             """
             INSERT INTO downtime_events (device_id, started_at, ended_at, reason_ka)
-            VALUES (?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s)
             """,
             (device_id, stamp(started_at), stamp(ended_at), reason),
         )
@@ -255,6 +258,7 @@ def _seed_devices(
     }
     sample_times.update(now - timedelta(minutes=minutes) for minutes in range(55, -1, -5))
     noise = random.Random(42)
+    telemetry_rows, alert_rows = [], []
     for device_id, name_ka, _ in target_devices:
         anomalies = anomaly_readings[device_id]
         vibration, sound_db, temperature = BASELINES[device_id]
@@ -274,16 +278,24 @@ def _seed_devices(
                     round(sound_db + 2 * shift_load + noise.uniform(-2.5, 2.5), 1),
                     round(temperature + 2 * shift_load + noise.uniform(-2.5, 2.5), 1),
                 )
-            _save_reading(connection, device_id, name_ka, stamp(sample_time), *readings)
+            timestamp = stamp(sample_time)
+            severity, message = _classify(name_ka, *readings)
+            telemetry_rows.append((device_id, timestamp, *readings, severity))
+            if severity != "normal":
+                alert_rows.append((device_id, timestamp, severity, message))
+    with connection.cursor() as cursor:
+        cursor.executemany(INSERT_TELEMETRY, telemetry_rows)
+        cursor.executemany(INSERT_ALERT, alert_rows)
 
 
 def init_db() -> None:
-    _database_path().parent.mkdir(parents=True, exist_ok=True)
-    with database(write=True) as connection:
+    with database() as connection:
+        # Serverless cold starts can run this concurrently: one instance seeds, the rest wait.
+        connection.execute("SELECT pg_advisory_xact_lock(4217)")
         for statement in SCHEMA:
             connection.execute(statement)
         existing_with_telemetry = {
-            row[0]
+            row["id"]
             for row in connection.execute(
                 """
                 SELECT d.id FROM devices AS d
@@ -294,8 +306,8 @@ def init_db() -> None:
         for device_id, name_ka, hourly_loss_gel in DEVICES:
             connection.execute(
                 """
-                UPDATE devices SET name_ka = ?, hourly_loss_gel = ?
-                WHERE id = ? AND hourly_loss_gel = 0
+                UPDATE devices SET name_ka = %s, hourly_loss_gel = %s
+                WHERE id = %s AND hourly_loss_gel = 0
                 """,
                 (name_ka, hourly_loss_gel, device_id),
             )
@@ -310,16 +322,16 @@ def get_device_log(device_id: str, day: str | None = None) -> dict | None:
     """One device's readings for one day (latest day with data by default), newest first."""
     with database() as connection:
         device = connection.execute(
-            "SELECT id, name_ka FROM devices WHERE id = ?", (device_id,)
+            "SELECT id, name_ka, hourly_loss_gel FROM devices WHERE id = %s", (device_id,)
         ).fetchone()
         if device is None:
             return None
         days = [
-            row[0]
+            row["day"]
             for row in connection.execute(
                 """
-                SELECT DISTINCT SUBSTR(timestamp, 1, 10) FROM telemetry
-                WHERE device_id = ? ORDER BY 1 DESC
+                SELECT DISTINCT SUBSTR(timestamp, 1, 10) AS day FROM telemetry
+                WHERE device_id = %s ORDER BY 1 DESC
                 """,
                 (device_id,),
             )
@@ -335,7 +347,7 @@ def get_device_log(device_id: str, day: str | None = None) -> dict | None:
                     WHERE a.device_id = t.device_id AND a.timestamp = t.timestamp
                     ORDER BY a.id DESC LIMIT 1) AS message_ka
             FROM telemetry AS t
-            WHERE t.device_id = ? AND t.timestamp >= ? AND t.timestamp < ?
+            WHERE t.device_id = %s AND t.timestamp >= %s AND t.timestamp < %s
             ORDER BY t.timestamp DESC, t.id DESC
             """,
             (device_id, day, next_day),
@@ -343,7 +355,7 @@ def get_device_log(device_id: str, day: str | None = None) -> dict | None:
         downtime = connection.execute(
             """
             SELECT started_at, ended_at, reason_ka FROM downtime_events
-            WHERE device_id = ? AND started_at < ? AND ended_at > ?
+            WHERE device_id = %s AND started_at < %s AND ended_at > %s
             ORDER BY started_at
             """,
             (device_id, next_day, day),
@@ -352,8 +364,62 @@ def get_device_log(device_id: str, day: str | None = None) -> dict | None:
         "device": dict(device),
         "date": day,
         "days": days,
+        "limits": {
+            key: {"warning": warning, "critical": critical}
+            for key, (warning, critical) in LIMITS.items()
+        },
         "entries": [dict(entry) for entry in entries],
         "downtime": [dict(event) for event in downtime],
+    }
+
+
+HOURLY_UP_TO_DAYS = 14
+
+
+def get_device_history(device_id: str, start: str | None = None, end: str | None = None) -> dict | None:
+    """Average readings per hour (ranges up to two weeks) or per day, oldest first.
+
+    start and end are inclusive dates; either one left out means the first or last day with data.
+    """
+    with database() as connection:
+        device = connection.execute(
+            "SELECT id, name_ka, hourly_loss_gel FROM devices WHERE id = %s", (device_id,)
+        ).fetchone()
+        if device is None:
+            return None
+        bounds = connection.execute(
+            """
+            SELECT MIN(SUBSTR(timestamp, 1, 10)) AS first, MAX(SUBSTR(timestamp, 1, 10)) AS last
+            FROM telemetry WHERE device_id = %s
+            """,
+            (device_id,),
+        ).fetchone()
+        first, last = bounds["first"], bounds["last"]
+        today = stamp(now_local())[:10]
+        start = start or first or today
+        end = end or last or today
+        span = (datetime.fromisoformat(end) - datetime.fromisoformat(start)).days + 1
+        bucket = "hour" if span <= HOURLY_UP_TO_DAYS else "day"
+        width = 13 if bucket == "hour" else 10
+        next_day = (datetime.fromisoformat(end) + timedelta(days=1)).date().isoformat()
+        points = connection.execute(
+            f"""
+            SELECT SUBSTR(timestamp, 1, {width}) AS time,
+                   ROUND(AVG(vibration)::numeric, 2)::float8 AS vibration,
+                   ROUND(AVG(sound_db)::numeric, 1)::float8 AS sound_db,
+                   ROUND(AVG(temperature)::numeric, 1)::float8 AS temperature
+            FROM telemetry
+            WHERE device_id = %s AND timestamp >= %s AND timestamp < %s
+            GROUP BY 1 ORDER BY 1
+            """,
+            (device_id, start, next_day),
+        ).fetchall()
+    return {
+        "device": dict(device),
+        "start": start,
+        "end": end,
+        "bucket": bucket,
+        "points": [dict(point) for point in points],
     }
 
 
@@ -374,17 +440,19 @@ def get_dashboard() -> dict:
                 SELECT id FROM telemetry WHERE device_id = d.id
                 ORDER BY timestamp DESC, id DESC LIMIT 1
             )
-            ORDER BY d.rowid
+            ORDER BY d.position
             """
         ).fetchall()
         totals = connection.execute(
             """
             WITH outages AS (
                 SELECT e.device_id,
-                       UNIXEPOCH(MIN(e.ended_at, :window_end))
-                       - UNIXEPOCH(MAX(e.started_at, :window_start)) AS outage_seconds
+                       EXTRACT(EPOCH FROM
+                           LEAST(e.ended_at, %(window_end)s)::timestamp
+                           - GREATEST(e.started_at, %(window_start)s)::timestamp
+                       )::float8 AS outage_seconds
                 FROM downtime_events AS e
-                WHERE e.started_at < :window_end AND e.ended_at > :window_start
+                WHERE e.started_at < %(window_end)s AND e.ended_at > %(window_start)s
             )
             SELECT COUNT(DISTINCT d.id) AS monitored_count,
                    COALESCE(SUM(outages.outage_seconds), 0) AS downtime_seconds,
@@ -396,13 +464,13 @@ def get_dashboard() -> dict:
             {"window_start": window_start, "window_end": window_end},
         ).fetchone()
         alerts_today = connection.execute(
-            "SELECT COUNT(*) FROM alerts WHERE timestamp BETWEEN ? AND ?",
+            "SELECT COUNT(*) AS count FROM alerts WHERE timestamp BETWEEN %s AND %s",
             (midnight, window_end),
-        ).fetchone()[0]
+        ).fetchone()["count"]
         telemetry = connection.execute(
             """
             SELECT SUBSTR(timestamp, 12, 5) AS timestamp, vibration, sound_db, temperature
-            FROM telemetry WHERE device_id = ?
+            FROM telemetry WHERE device_id = %s
             ORDER BY telemetry.timestamp DESC, id DESC LIMIT 24
             """,
             (CYCLONE_ID,),

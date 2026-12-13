@@ -1,0 +1,8 @@
+.env*
+**/.env
+**/*.db
+**/node_modules
+**/dist
+**/__pycache__
+.venv
+hardware
