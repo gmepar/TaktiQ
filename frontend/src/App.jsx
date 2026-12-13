@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Boxes, Check, CirclePlay, CircleStop, Cpu, Gauge, LoaderCircle, Menu,
+  Boxes, Check, CirclePlay, CircleStop, Gauge, LoaderCircle, Menu,
   Moon, PanelLeftClose, PanelLeftOpen, Play, Sun, RotateCcw, MessageSquareText, ThermometerSun,
   TriangleAlert, Volume2, VolumeX, WifiOff, X,
 } from 'lucide-react'
 import { ask, useMonitoring } from './api'
 import { useAlarm } from './audio'
-import { detectMode, localized, scenarios } from './content'
+import { localized, scenarios } from './content'
 import Chat from './Chat'
 import Dashboard from './Dashboard'
 import Devices from './Devices'
-import Studio from './Studio'
 
 const compactLayout = window.matchMedia('(max-width: 1000px)')
 
@@ -18,8 +17,6 @@ const views = [
   { id: 'dashboard', icon: Gauge, title: 'მონიტორინგი' },
   { id: 'devices', icon: Boxes, title: 'მოწყობილობები' },
   { id: 'chat', icon: MessageSquareText, title: 'AI ასისტენტი' },
-  // not in the menu; the chat opens it when it generates a device (and #studio still works)
-  { id: 'studio', icon: Cpu, title: 'ჰარდვეარის სტუდია', hidden: true },
 ]
 
 // The presenter's one-click story: calm plant, the cyclone jams, the AI explains what to do
@@ -119,18 +116,17 @@ function pageFromHash() {
 }
 
 function App() {
-  const { data, connection, simulate, simulating } = useMonitoring()
+  const { data, connection, simulate, simulating, reportTelemetry } = useMonitoring()
   const critical = data.devices.filter(device => device.status === 'critical')
   const level = critical.length ? 'critical' : data.devices.some(device => device.status === 'warning') ? 'warning' : 'normal'
   const alarm = useAlarm(critical.map(device => device.id).join(','))
-  // one page per menu item: the chat, the live dashboard, the devices or the hardware studio
+  // one page per menu item: the chat, the live dashboard or the devices log
   // the address keeps the page (#dashboard, #devices/cyclone-01), so a link can open one directly
   const [view, setView] = useState(() => pageFromHash())
   const [deviceId, setDeviceId] = useState(() => view === 'devices' && location.hash.split('/')[1] || null)
-  const [mobile, setMobile] = useState(compactLayout.matches)
+  const [, setMobile] = useState(compactLayout.matches)
   const [collapsed, setCollapsed] = useState(false)
   const [menu, setMenu] = useState(false)
-  const [blueprint, setBlueprint] = useState(null)
   const panelScroll = useRef(null)
   const latest = useRef(data)
   latest.current = data
@@ -153,8 +149,8 @@ function App() {
   </button>
 
   useEffect(() => {
-    if (view === 'studio' || view === 'devices') panelScroll.current?.scrollTo(0, 0)
-  }, [blueprint, view, deviceId])
+    if (view === 'devices') panelScroll.current?.scrollTo(0, 0)
+  }, [view, deviceId])
 
   useEffect(() => {
     function resize(event) {
@@ -193,32 +189,24 @@ function App() {
     history.replaceState(null, '', '#devices' + (id ? '/' + id : ''))
   }
 
-  function displayBlueprint(result) {
-    setBlueprint(result)
-    navigate('studio')
-  }
-
-  async function send(text, selected = 'auto', sample = false) {
+  async function send(text) {
     const prompt = text.trim()
     if (!prompt || loading) return
-    const mode = selected === 'auto' ? detectMode(prompt) : selected
-    if (!sample) navigate('chat')
+    navigate('chat')
     setLoading(true)
     setMessages(previous => [...previous, { prompt }])
-    const response = await ask(prompt, mode, latest.current)
-    setMessages(previous => [...previous, { ...response, mode }])
-    if (mode === 'builder') setBlueprint(response.result)
+    const response = await ask(prompt, latest.current)
+    setMessages(previous => [...previous, response])
     setLoading(false)
   }
 
-  function launch(index, sample = false) {
-    const { prompt, mode } = scenarios[index]
-    send(prompt, mode, sample)
+  function launch(index) {
+    const { prompt } = scenarios[index]
+    send(prompt)
   }
 
   function resetChat() {
     setMessages([])
-    setBlueprint(null)
   }
 
   async function runDemo(type) {
@@ -238,7 +226,7 @@ function App() {
       await wait(2500)
       await simulate('jam')
       await wait(3500)
-      await send(storyQuestion, 'analytics')
+      await send(storyQuestion)
     } finally {
       setStory(false)
     }
@@ -268,7 +256,7 @@ function App() {
         </div>
       </div>
       {view === 'chat'
-        ? <Chat {...{ messages, loading, send, launch, displayBlueprint, resetChat, level, tools }}
+        ? <Chat {...{ messages, loading, send, launch, resetChat, level, tools }}
             openDashboard={() => navigate('dashboard')}/>
         : <main className="workspace flex min-h-0 min-w-0 flex-col">
           <header className="pane-header">
@@ -277,11 +265,9 @@ function App() {
           </header>
           <div ref={panelScroll} className="panel-scroll min-h-0 flex-1 overflow-y-auto" key={view}>
             {view === 'dashboard'
-              ? <Dashboard data={data} connection={connection} theme={theme}/>
-              : view === 'devices'
-              ? <Devices devices={data.devices} connection={connection} selected={deviceId} open={openDevice}/>
-              : <Studio blueprint={blueprint} loading={loading} sample={() => launch(0, true)}
-                  openChat={() => navigate('chat')}/>}
+              ? <Dashboard data={data} connection={connection} theme={theme}
+                  reportTelemetry={reportTelemetry} onNotify={setNotice} scrollContainer={panelScroll}/>
+              : <Devices devices={data.devices} connection={connection} selected={deviceId} open={openDevice}/>}
           </div>
         </main>}
     </div>

@@ -1,6 +1,5 @@
 @import "tailwindcss";
 @import "./dashboard.css";
-@import "./studio.css";
 
 :root {
   font-family: 'Manrope Variable', 'Noto Sans Georgian Variable', sans-serif;
@@ -364,6 +363,21 @@ html, body, #root { height: 100%; margin: 0; overflow: hidden; }
 }
 .input-box textarea::placeholder { color: var(--text-3); }
 .send { width: 40px; height: 40px; border-radius: 10px; background: var(--accent); color: #1b120d; display: grid; place-items: center; }
+.primary, .secondary {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  background-color: var(--accent);
+  color: #20130b;
+  padding: 9px 15px;
+  border-radius: 10px;
+  font-weight: 500;
+  font-size: 13px;
+}
+.primary:disabled, .secondary:disabled { opacity: .6; }
+.secondary { background: var(--raised); color: var(--text); border: 1px solid var(--line-strong); }
+.secondary:not(:disabled):hover { background: var(--raised-2); }
 .send:not(:disabled):hover, .primary:not(:disabled):hover { background: #ff9e62; }
 .chat-feed { max-width: 620px; padding: 15px 0; font-size: 13.5px; line-height: 1.8; overflow-wrap: anywhere; }
 .prompt { background: var(--raised); padding: 11px 16px; align-self: flex-end; max-width: 87%; border-radius: 16px 16px 3px 16px; white-space: pre-wrap; }

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 import {
   Activity, AudioLines, Bell, ChevronLeft, ChevronRight, CircleAlert, Cpu, Factory,
-  Gauge, HeartPulse, Radio, Thermometer, TriangleAlert, UsersRound, Wallet, Waves, Wrench,
+  Gauge, HeartPulse, Mic, Radio, Thermometer, TriangleAlert, UsersRound, Wallet, Waves, Wrench,
 } from 'lucide-react'
 import { gel, localized } from './content'
 import './roles/roles.css'
@@ -144,8 +144,20 @@ function AlertFeed({ alerts: all }) {
   </section>
 }
 
-function Live({ data, connection, theme }) {
+function Live({ data, connection, theme, openRole }) {
   return <div className="dashboard mx-auto flex flex-col">
+    <div className="live-quickbar surface">
+      <div className="live-quickbar-copy">
+        <span className="live-quickbar-icon"><Mic size={16}/></span>
+        <div>
+          <strong>ცოცხალი აკუსტიკური დიაგნოსტიკა (ჰარდვეარის გარეშე)</strong>
+          <span>შეამოწმეთ დანადგარი მიკროფონის FFT სპექტრით და მიიღეთ მყისიერი გაფრთხილება</span>
+        </div>
+      </div>
+      <button type="button" className="primary live-quickbar-btn" onClick={() => openRole('reliability')}>
+        <Mic size={15}/>აკუსტიკური სკანერის გახსნა<ChevronRight size={15}/>
+      </button>
+    </div>
     <KPIs kpis={data.kpis}/>
     <Devices devices={data.devices} connection={connection}/>
     <Suspense fallback={<div className="surface trend"/>}>
@@ -155,11 +167,12 @@ function Live({ data, connection, theme }) {
   </div>
 }
 
-export default function Dashboard({ data, connection, theme }) {
+export default function Dashboard({ data, connection, theme, reportTelemetry, onNotify, scrollContainer }) {
   const [role, setRole] = useState(roleFromHash)
   function open(id) {
     setRole(id)
     history.replaceState(null, '', '#dashboard' + (id === 'live' ? '' : '/' + id))
+    scrollContainer?.current?.scrollTo({ top: 0, behavior: 'smooth' })
   }
   const View = roles.find(item => item.id === role).view
   return <>
@@ -167,9 +180,9 @@ export default function Dashboard({ data, connection, theme }) {
     <div id="role-panel" role="tabpanel" aria-labelledby={'tab-' + role}>
       {View
         ? <Suspense fallback={<div className="role-loading"/>}>
-          <View devices={data.devices} theme={theme} openRole={open}/>
+          <View devices={data.devices} theme={theme} openRole={open} reportTelemetry={reportTelemetry} onNotify={onNotify}/>
         </Suspense>
-        : <Live data={data} connection={connection} theme={theme}/>}
+        : <Live data={data} connection={connection} theme={theme} openRole={open}/>}
     </div>
   </>
 }

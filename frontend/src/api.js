@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createDemoDashboard, demoAnalytics, demoBlueprint, demoDeviceLog, simulateDemo } from './demo'
+import {
+  applyTelemetryDemo,
+  createDemoDashboard,
+  demoAnalytics,
+  demoDeviceLog,
+  demoSimulateDecisions,
+  simulateDemo,
+} from './demo'
 
 const baseURL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
 
@@ -77,7 +84,30 @@ export function useMonitoring() {
       setSimulating('')
     }
   }
-  return { data, connection, simulate, simulating }
+
+  const reportTelemetry = useCallback(async ({ device_id, vibration, sound_db, temperature }) => {
+    const payload = {
+      device_id: String(device_id || 'cyclone-01'),
+      vibration: Number(vibration),
+      sound_db: Number(sound_db),
+      temperature: Number(temperature),
+    }
+    if (!Number.isFinite(payload.vibration) || !Number.isFinite(payload.sound_db) || !Number.isFinite(payload.temperature)) {
+      return { offline: true, ok: false }
+    }
+    try {
+      const response = await request('/api/telemetry', payload, 2500)
+      if (response?.status !== 'ok') throw new Error('ტელემეტრია ვერ გაიგზავნა')
+      await refresh()
+      return { offline: false, ok: true, response }
+    } catch {
+      setData(previous => applyTelemetryDemo(previous, payload))
+      setConnection('offline')
+      return { offline: true, ok: true }
+    }
+  }, [refresh])
+
+  return { data, connection, simulate, simulating, reportTelemetry }
 }
 
 // One device's log for one day (null = the latest day with readings).
@@ -102,19 +132,30 @@ export function useDeviceLog(device, date, revision) {
   return state.log?.device.id === id ? state : { log: null, offline: false }
 }
 
-export async function ask(prompt, mode, dashboard) {
-  const builder = mode === 'builder'
+export async function ask(prompt, dashboard) {
   try {
-    const result = builder
-      ? await request('/api/builder/generate', { prompt_ka: prompt }, 14000)
-      : await request('/api/analytics/chat', { question_ka: prompt }, 14000)
-    const valid = builder
-      ? result?.device_name_ka && result.summary_ka && result.enclosure?.dimensions_mm &&
-        Array.isArray(result.sensors) && Array.isArray(result.trigger_rules_ka)
-      : result?.answer_ka && Array.isArray(result.highlights) && result.recommendation_ka
+    const result = await request('/api/analytics/chat', { question_ka: prompt }, 14000)
+    const valid = result?.answer_ka && Array.isArray(result.highlights) && result.recommendation_ka
     if (valid) return { result, offline: false }
   } catch {
     // The local demo also works if the server is unreachable during a presentation.
   }
-  return { result: builder ? demoBlueprint(prompt) : demoAnalytics(prompt, dashboard), offline: true }
+  return { result: demoAnalytics(prompt, dashboard), offline: true }
+}
+
+export async function simulateDecisions({ device_id, issue_type, shift_hours_left }) {
+  const payload = {
+    device_id: String(device_id || 'cyclone-01'),
+    issue_type,
+    shift_hours_left: Math.max(1, Math.min(24, Math.trunc(Number(shift_hours_left) || 4))),
+  }
+  try {
+    const result = await request('/api/decisions/simulate', payload, 5000)
+    if (result?.device_id && Array.isArray(result.scenarios) && result.scenarios.length === 3) {
+      return { result, offline: false }
+    }
+  } catch {
+    // Offline deterministic fallback mirrors the backend model.
+  }
+  return { result: demoSimulateDecisions(payload), offline: true }
 }
