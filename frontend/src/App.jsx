@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { ask, useMonitoring } from './api'
 import { useAlarm } from './audio'
-import { localized, scenarios } from './content'
+import { deviceChat, localized, scenarios } from './content'
 import Chat from './Chat'
 import Dashboard, { roles } from './Dashboard'
 import Devices from './Devices'
@@ -127,7 +127,7 @@ function App() {
   const panelScroll = useRef(null)
   const latest = useRef(data)
   latest.current = data
-  const [messages, setMessages] = useState([])
+  const [messages, setMessages] = useState(deviceChat)
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState('')
   // index.html sets the theme before the first paint; light unless dark was picked

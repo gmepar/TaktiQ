@@ -22,3 +22,17 @@ export function gel(amount) {
 export function localized(text) {
   return text.replaceAll('dB', 'დბ')
 }
+
+// The chat opens with this exchange: a fixed demo of a machine answering in its own voice.
+export const deviceChat = [
+  { prompt: 'რედუქტორო, როგორ ხარ?' },
+  {
+    speaker: 'ძრავ-რედუქტორი',
+    offline: false,
+    result: {
+      answer_ka: 'კარგად ვარ, მაგრამ მოძრავ ნაწილებს შეზეთვა სჭირდება. საკისრის რგოლები დაახლოებით 500 საათს კიდევ გაუძლებს, ასე რომ, იმედი მაქვს, შემცვლელი უკვე გაქვთ.',
+      highlights: ['შეზეთვა: საჭიროა', 'საკისრის რგოლები: ~500 სთ დარჩა', 'შემცვლელი საკისარი: შესაკვეთია'],
+      recommendation_ka: 'შეზეთეთ მოძრავი ნაწილები უახლოეს ცვლაში და ახლავე შეუკვეთეთ ახალი საკისრები, რომ 500 საათში გეგმიურ გაჩერებაზე შეცვალოთ.',
+    },
+  },
+]

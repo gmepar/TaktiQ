@@ -26,7 +26,7 @@ function Welcome({ launch, level }) {
 function Response({ message, openDashboard }) {
   const { result, offline } = message
   return <article className="answer">
-    <div className="speaker flex items-center gap-2">TaktiQ AI
+    <div className="speaker flex items-center gap-2">{message.speaker ?? 'TaktiQ AI'}
       {offline && <small>დემო რეჟიმი</small>}
     </div>
     <p>{localized(result.answer_ka)}</p>
