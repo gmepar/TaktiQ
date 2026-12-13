@@ -16,6 +16,9 @@ DEVICE_TERMS = {
     "cyclone-01": ("ციკლონ", "ცემენტ", "cyclone"),
     "reducer-02": ("რედუქტ", "წისქვილ", "reducer", "mill", "gearbox"),
     "packaging-03": ("შესაფუთ", "შეფუთ", "კვების წარმოებ", "packaging"),
+    "extruder-04": ("ექსტრუდ", "კაბელ", "იზოლაც", "extruder"),
+    "compressor-05": ("კომპრესორ", "ჰაერის", "compressor"),
+    "kiln-fan-06": ("ვენტილატორ", "id fan", "kiln-fan", "fan"),
 }
 SENSORS = {
     "vibration": ("ვიბრაცია", "g", ("ვიბრაცი", "vibration")),

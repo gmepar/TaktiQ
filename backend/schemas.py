@@ -135,7 +135,7 @@ class AnalyticsResponse(ContractModel):
 
 
 class SimulationRequest(ContractModel):
-    device_id: Literal["cyclone-01"]
+    device_id: NonEmptyText
     type: AnomalyType
 
 

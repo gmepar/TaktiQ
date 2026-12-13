@@ -19,11 +19,17 @@ DEVICES = (
     (CYCLONE_ID, "ციკლონი #1 (ცემენტის ხაზი)", 640),
     ("reducer-02", "რედუქტორი #2 (წისქვილი)", 420),
     ("packaging-03", "შესაფუთი ხაზი #3 (კვების წარმოება)", 290),
+    ("extruder-04", "კაბელის ექსტრუდერი #4 (იზოლაციის ხაზი)", 510),
+    ("compressor-05", "ჰაერის კომპრესორი #5 (ცენტრალური სისტემა)", 380),
+    ("kiln-fan-06", "ღუმელის ვენტილატორი #6 (ID Fan)", 720),
 )
 BASELINES = {
     CYCLONE_ID: (2.4, 71.0, 58.0),
     "reducer-02": (2.8, 73.0, 61.0),
     "packaging-03": (1.6, 65.0, 49.0),
+    "extruder-04": (2.6, 74.0, 68.0),
+    "compressor-05": (2.1, 76.5, 62.0),
+    "kiln-fan-06": (3.1, 79.0, 64.0),
 }
 SCHEMA = (
     """
@@ -170,44 +176,66 @@ def record_telemetry(
 
 
 def simulate_anomaly(device_id: str, anomaly_type: str) -> None:
+    baseline = BASELINES.get(device_id, BASELINES[CYCLONE_ID])
     readings = {
         "jam": (9.4, 93.2, 76.5),
         "overheat": (3.6, 79.0, 94.5),
-        "reset": BASELINES[CYCLONE_ID],
+        "reset": baseline,
     }
     record_telemetry(device_id, *readings[anomaly_type])
 
 
-def _seed(connection: sqlite3.Connection, now: datetime) -> None:
+def _seed_devices(
+    connection: sqlite3.Connection, now: datetime, target_devices: tuple[tuple[str, str, int], ...]
+) -> None:
+    if not target_devices:
+        return
     connection.executemany(
-        "INSERT INTO devices (id, name_ka, hourly_loss_gel) VALUES (?, ?, ?)", DEVICES
+        "INSERT OR IGNORE INTO devices (id, name_ka, hourly_loss_gel) VALUES (?, ?, ?)",
+        target_devices,
     )
-    outages = {device_id: [] for device_id, _, _ in DEVICES}
-    anomaly_readings = {
+    target_ids = {device_id for device_id, _, _ in target_devices}
+    outages = {device_id: [] for device_id in target_ids}
+    all_anomaly_readings = {
         CYCLONE_ID: {
             now - timedelta(minutes=40): (5.3, 80.2, 69.5),
             now - timedelta(minutes=35): (6.8, 87.1, 71.2),
         },
         "reducer-02": {now - timedelta(minutes=25): (4.3, 78.1, 72.4)},
         "packaging-03": {now - timedelta(minutes=15): (4.9, 74.0, 54.5)},
+        "extruder-04": {now - timedelta(minutes=20): (4.7, 79.5, 72.1)},
+        "compressor-05": {now - timedelta(minutes=30): (4.6, 80.4, 67.5)},
+        "kiln-fan-06": {now - timedelta(minutes=10): (5.2, 82.8, 71.4)},
     }
-    incidents = (
+    anomaly_readings = {
+        device_id: dict(all_anomaly_readings.get(device_id, {}))
+        for device_id in target_ids
+    }
+    all_incidents = (
         (CYCLONE_ID, 6, "08:40", 150, "მტვრის დაგროვებით გამოწვეული გაჭედვა",
          (5.1, 82.0, 68.0), (8.8, 89.0, 74.0)),
         ("packaging-03", 5, "11:15", 70, "ლენტის გაჭედვა დაზიანებულ მიმმართველთან",
          (4.7, 76.0, 53.0), (6.9, 82.0, 58.0)),
         ("reducer-02", 4, "16:05", 125, "ზეთის დაბალი დონით გამოწვეული გადახურება",
          (4.0, 78.0, 74.0), (4.2, 81.0, 85.5)),
+        ("extruder-04", 4, "11:30", 95, "იზოლაციის მასის გადახურება ექსტრუზიის თავაკზე",
+         (3.8, 78.0, 74.5), (4.4, 81.2, 84.6)),
         (CYCLONE_ID, 3, "14:20", 210, "ცემენტის მტვრის გამტანი არხის გადატვირთვა",
          (5.6, 83.0, 72.0), (9.5, 91.0, 78.0)),
         ("packaging-03", 2, "10:00", 65, "დალუქვის ლილვის საკისრის გადახურება",
          (3.9, 74.0, 73.0), (4.2, 76.0, 82.8)),
+        ("compressor-05", 2, "15:40", 80, "ჰაერის ფილტრის დაბინძურება და წნევის ვარდნა",
+         (4.6, 81.0, 68.5), (7.1, 87.8, 74.0)),
         ("reducer-02", 1, "13:20", 145, "საკისრის ცვეთა და მომატებული ვიბრაცია",
          (5.2, 80.0, 72.0), (7.6, 86.4, 77.0)),
+        ("kiln-fan-06", 1, "09:15", 130, "ID ვენტილატორის საკისრის ცვეთა და მაღალი ვიბრაცია",
+         (5.4, 83.2, 71.5), (8.3, 89.6, 76.8)),
     )
-    for device_id, days_ago, clock_time, minutes, reason, warning, critical in incidents:
-        date = (now - timedelta(days=days_ago)).date()
-        started_at = datetime.combine(date, time.fromisoformat(clock_time))
+    for device_id, days_ago, clock_time, minutes, reason, warning, critical in all_incidents:
+        if device_id not in target_ids:
+            continue
+        incident_date = (now - timedelta(days=days_ago)).date()
+        started_at = datetime.combine(incident_date, time.fromisoformat(clock_time))
         ended_at = started_at + timedelta(minutes=minutes)
         outages[device_id].append((started_at, ended_at))
         connection.execute(
@@ -227,7 +255,7 @@ def _seed(connection: sqlite3.Connection, now: datetime) -> None:
     }
     sample_times.update(now - timedelta(minutes=minutes) for minutes in range(55, -1, -5))
     noise = random.Random(42)
-    for device_id, name_ka, _ in DEVICES:
+    for device_id, name_ka, _ in target_devices:
         anomalies = anomaly_readings[device_id]
         vibration, sound_db, temperature = BASELINES[device_id]
         for sample_time in sorted(sample_times | anomalies.keys()):
@@ -254,8 +282,28 @@ def init_db() -> None:
     with database(write=True) as connection:
         for statement in SCHEMA:
             connection.execute(statement)
-        if connection.execute("SELECT 1 FROM devices LIMIT 1").fetchone() is None:
-            _seed(connection, now_local())
+        existing_with_telemetry = {
+            row[0]
+            for row in connection.execute(
+                """
+                SELECT d.id FROM devices AS d
+                WHERE EXISTS (SELECT 1 FROM telemetry AS t WHERE t.device_id = d.id)
+                """
+            )
+        }
+        for device_id, name_ka, hourly_loss_gel in DEVICES:
+            connection.execute(
+                """
+                UPDATE devices SET name_ka = ?, hourly_loss_gel = ?
+                WHERE id = ? AND hourly_loss_gel = 0
+                """,
+                (name_ka, hourly_loss_gel, device_id),
+            )
+        missing = tuple(
+            device for device in DEVICES if device[0] not in existing_with_telemetry
+        )
+        if missing:
+            _seed_devices(connection, now_local(), missing)
 
 
 def get_device_log(device_id: str, day: str | None = None) -> dict | None:
